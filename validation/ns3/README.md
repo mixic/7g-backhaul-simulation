@@ -43,7 +43,7 @@ The `run-*.sh` scripts are stored in git as executable (`100755`) because they
 are meant to be invoked as `./run-s1.sh`. A Windows clone reports
 `core.filemode=false`, so git ignores the bit locally and a script that is added
 or re-staged there can silently lose it; the script then fails on Linux with
-`` `Permission denied` `` (exit 126). Restore it with
+`Permission denied` (exit 126). Restore it with
 `git update-index --chmod=+x validation/ns3/run-s1.sh`. CI checks every tracked
 `*.sh` for this in the "Verify helper scripts are executable" step.
 
