@@ -39,6 +39,14 @@ values are marked with comments in both files.
 - a C++17 compiler, cmake, and a POSIX shell (Linux or WSL)
 - Python 3.10+ for the comparison half (repository root)
 
+The `run-*.sh` scripts are stored in git as executable (`100755`) because they
+are meant to be invoked as `./run-s1.sh`. A Windows clone reports
+`core.filemode=false`, so git ignores the bit locally and a script that is added
+or re-staged there can silently lose it; the script then fails on Linux with
+`` `Permission denied` `` (exit 126). Restore it with
+`git update-index --chmod=+x validation/ns3/run-s1.sh`. CI checks every tracked
+`*.sh` for this in the "Verify helper scripts are executable" step.
+
 ## Installing ns-3.49 in WSL (Windows)
 
 This is the shortened version of the official

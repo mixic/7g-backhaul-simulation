@@ -10,6 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify helper scripts are executable
+        # A Windows clone reports core.filemode=false, so git drops the executable
+        # bit whenever a script is added or re-staged there. The scripts are run as
+        # ./validation/ns3/run-s1.sh on Linux, which fails with exit 126 without it.
+        run: |
+          bad="$(git ls-files -s '*.sh' | awk '$1 != "100755" { print $4 }')"
+          if [ -n "$bad" ]; then
+            echo "::error::These scripts are not executable in git; fix with 'git update-index --chmod=+x <path>':"
+            echo "$bad" >&2
+            exit 1
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
