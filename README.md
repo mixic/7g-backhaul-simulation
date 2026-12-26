@@ -632,12 +632,37 @@ throughout, so the isolation is zero-dimensional, not a hole. Four-dimensional
 homology costs 3.31 J against 14.08 J of prevented-loss energy (break-even
 4.7 mJ per prevented request).
 
+**V2 (post-hoc, exploratory; the V1 verdict and default are unchanged):**
+the fixed-scale H0 partition is single linkage, and across all 951 phase-active
+manifold epochs on the 30 seeds the V1 ripser labels are identical to a
+lightweight union–find threshold graph (β1 = 0 in all 951). Replacing the
+runtime ripser call cuts estimated control-loop energy by 33× (3.30 → 0.10 J
+per sustained run). DBSCAN minPts=1 is identical; DBSCAN minPts=4 and k-means
+(with oracle k=β0) give no material gain. An exploratory ω∈{1,3,6,10} rad/s ×
+ζ∈{0.5,1,2} sweep finds that faster rotation does not recover the flapping CDR
+(ω=10 gives peak churn 1.00), while slower/more damped cells are
+non-dominated: (ζ=2, ω=3) reaches 89.79% CDR at 0.083 peak churn versus the
+frozen 86.79% at 0.157. Stealth tests are negative: jitter-mimicking and
+low-rate distributed bots reduce CRMR's attack TPR to ≈0 and its CDR gain over
+static to at most 4.3 points. A small 24-node SimPy packet-level model (finite
+shared PIT, 1 s Interest lifetime, bounded queues, aggregation; **not ndnSIM**)
+reproduces the CDR ordering at PIT capacity 256 (sustained CRMR 96.90% vs DDMR
+99.65%, static 29.08%; flapping 85.78% vs 99.55%, static 30.05%) but shows a
+large CRMR p95 latency tail and loss of protection when the PIT is starved.
+The submitted Eq. (3) sigmoid with slope s was a typesetting error; the frozen
+code and corrected equation use a clipped-linear phase target with thresholds
+0.20/0.80. Details and commands:
+[docs/crmr-v2-amendment.md](docs/crmr-v2-amendment.md).
+
 The paper reports the trade rather than a free win: continuity buys reconfiguration
 smoothness and pays for it under bursts shorter than the rotation. Figures and
 per-seed CSVs are in `figures/crmr_*`; the frozen protocol is
 [docs/crmr-predictions.md](docs/crmr-predictions.md); the simulator is
 [`simulation/crmr.py`](simulation/crmr.py) and
-[`simulation/crmr_scenario.py`](simulation/crmr_scenario.py).
+[`simulation/crmr_scenario.py`](simulation/crmr_scenario.py). V2 figures are
+`figures/crmr_v2_*`; V2 tools are `tools/benchmark_crmr_partitions.py`,
+`benchmark_crmr_energy.py`, `benchmark_crmr_pareto.py`,
+`benchmark_crmr_adversarial.py` and `benchmark_crmr_packet.py`.
 
 ## Isolation and multipath under common-mode failure (MC-H16–MC-H20)
 
@@ -1503,5 +1528,3 @@ python -m unittest discover -s tests -v
 ## License
 
 This project is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
-
-

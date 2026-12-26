@@ -34,21 +34,30 @@ Discrete dynamic-dimensionality routing (DDMR) restores legitimate delivery
 under attack, but it does so by switching the control state in one step, with a
 peak per-tick reconfiguration share of $1.00$.
 We present Complex-Rotation Manifold Routing (CRMR) as a control-plane smoothness
-mechanism, not as a CDR maximiser: it rotates the name-space metric continuously,
-so that legitimate traffic migrates over a phase ramp rather than a step.
-On 30 paired seeds under a sustained attack, CRMR reduces the peak reconfiguration
-by $84\%$ (from $1.00$ to $0.157$) at a modest delivery cost: $97.24\%$
-legitimate CDR against $99.68\%$ for DDMR, with static T-NDN at $73.82\%$.
-Our burst-duration sweep identifies the design rule that continuous rotation is
-optimal for sustained attacks, while discrete switching should be preferred when
-attack bursts are shorter than twice the controller's settling time; in the
-3\,s flapping regime the rotation cannot complete and the measured penalty is
-$11.2$ CDR points.
-Our topological analysis refutes the hypothesis that DDoS isolation creates
-persistent $H_1$ holes: across 7{,}289 phase-active epochs, isolation manifests
-strictly as zero-dimensional $H_0$ connectivity components.
-Evidence is a 100-node, 10{,}000-name control-plane model; security is not
-evaluated.
+mechanism, not as a CDR maximiser: it rotates the weights of the name-space
+metric continuously, so that legitimate traffic migrates over a phase ramp
+rather than a step.
+On 30 paired seeds under a sustained, high-rate/high-jitter attack, CRMR reduces
+the peak reconfiguration by $84\%$ (from $1.00$ to $0.157$) at a modest
+delivery cost: $97.24\%$ legitimate CDR against $99.68\%$ for DDMR, with static
+T-NDN at $73.82\%$. Under 3\,s flapping bursts the rotation cannot complete and
+the measured penalty is $11.2$ CDR points.
+A V2 audit changes how the topology should be described. At a fixed scale,
+zero-dimensional persistent homology is the single-linkage partition; across
+all 951 phase-active Vietoris--Rips epochs on the 30 evaluation seeds the
+one-dimensional Betti number is zero. Replacing the runtime H$_0$ computation
+by an equivalent union--find threshold graph reproduces every partition exactly
+and lowers the estimated control-loop energy by $33\times$, from $3.30$\,J to
+$0.10$\,J per sustained run. An exploratory $\omega,\zeta$ sweep finds that a
+faster rotation does not recover the flapping loss; more damped settings are
+non-dominated. Exploratory adversarial tests expose the security boundary:
+with legitimate-like jitter or thousand-flow low-rate bots, CRMR's attack-flow
+true-positive rate is essentially zero and its CDR gain over static shrinks to
+at most $4.3$ points. A small packet-level model with finite PIT, Interest
+lifetime, bounded service queues and aggregation (SimPy, not ndnSIM) reproduces
+the sustained ordering at moderate PIT capacity but shows that PIT exhaustion
+can erase the gain. The confirmatory evidence remains a 100-node,
+10{,}000-name control plane under a specified attack.
 
 \vspace{4pt}
 \noindent\textbf{Keywords:} named data networking; DDoS isolation; persistent
@@ -92,36 +101,56 @@ driven only by the local anomaly. Routing is phase-aligned: the legitimate share
 sent to a healthy replica is $\sin^2\theta$, so migration is spread over the
 rotation instead of happening in one tick.
 
-The paper makes five contributions.
+The rotation is not a rigid rotation of the flows as points. The map
+$x_j\mapsto e^{i\theta}x_j$ is an isometry: it preserves every pairwise
+distance and therefore leaves every connected component and every persistence
+diagram unchanged. CRMR instead applies the phase to the \emph{metric weights}
+that scale the prefix, latency, jitter and anomaly coordinates. Changing those
+weights changes distances and hence the topology. This distinction is the first
+design decision of the mechanism, not an implementation footnote.
+
+The paper makes six contributions.
 
 \begin{enumerate}
 \item A continuous formulation of dynamic-dimensionality routing: a phasor state, a
-damped rotation law, a one-parameter family of metrics, and phase-aligned
-probabilistic egress selection. We show explicitly that a rigid rotation of the
-point cloud would be an isometry and a no-op, so the rotation must act on the
-metric weights.
+  damped rotation law, a one-parameter family of metrics, and phase-aligned
+  probabilistic egress selection. The isometry argument above fixes where the
+  rotation must act.
 \item A paired-seed evaluation against static T-NDN and discrete DDMR on a
 100-node, 10{,}000-name fabric with two attack regimes (sustained and flapping), 30
 seeds, identical traffic, instances and capacity.
 \item A quantified boundary: the CDR cost of continuity is negligible for long
 bursts and peaks when the burst duration matches the rotation's settling time. A
 burst-duration sweep from 1 to 15\,s measures the exchange rate.
-\item A negative topological result: the phase-weighted complex separates the
-attack as a new $H_0$ component but produces no persistent $H_1$ loop, so the
-isolation is zero-dimensional; the earlier ``hole'' language is not supported by
-the data.
-\item An energy accounting with an explicit break-even: 3.31\,J of four-dimensional
-homology against 14.08\,J of prevented-loss energy under the sustained regime,
-which passes the clause only above $4.7$\,mJ per prevented request.
+\item A negative topological result and a simpler mechanism: isolation is a new
+  $H_0$ component and no persistent $H_1$ loop exists. Since fixed-scale $H_0$
+  is single-linkage clustering, V2 replaces the runtime Vietoris--Rips call by
+  an exactly equivalent union--find threshold graph. The partitions agree on
+  all 951 phase-active manifold epochs; the Betti-diagram audit is retained
+  offline only. Runtime energy falls by $33\times$.
+\item An exploratory V2 characterisation of the operating envelope: an
+  $\omega,\zeta$ Pareto sweep, three stealth/mimicry adversaries, and a small
+  finite-PIT packet-level model. These analyses are post hoc, use separately
+  labelled protocols, and do not alter the frozen V1 default or its
+  confirmatory verdict.
+\item An energy accounting with an explicit break-even. The V1 ripser path costs
+  $3.30$\,J per sustained run against $14.08$\,J of prevented-loss energy; the
+  V2 lightweight runtime costs $0.10$\,J. The break-even is reported so the
+  verdict can be recomputed at any value of a prevented loss.
 \end{enumerate}
 
-The operating envelope is precise. Under a sustained attack CRMR preserves
+The confirmatory operating envelope is precise. Under a sustained attack CRMR preserves
 legitimate delivery within 2.4 points of DDMR while removing $84\%$ of the
 peak reconfiguration, at unchanged latency. Under a 3\,s flapping attack the
 rotation cannot complete inside the burst, and the measured CDR difference is
 11.2 points. The boundary follows from the control law: a rotation cannot be
 faster than its own settling time, so a burst shorter than that settling time
-does not amortise the ramp.
+does not amortise the ramp. V2 shows that this boundary is not escaped by
+rotating faster: it is a property of the chosen second-order response, and
+slower, more damped settings are better candidates on the measured frontier.
+The same V2 tests show that the security claim is confined to the attack class
+that was actually evaluated; it does not extend to stealthy mimicry or
+low-rate distributed bots.
 
 \section{Related work}
 \label{sec:related}
@@ -142,6 +171,12 @@ Persistent homology summarises the multi-scale connectivity of a point cloud
 \texttt{ripser} library. A filtration is a one-parameter family of simplicial
 complexes; CRMR makes that parameter a physical control variable, the phase
 $\theta$, rather than a fixed radius.
+At one fixed scale, however, $H_0$ is only the connected-component partition of
+the $\varepsilon$-neighbourhood graph, equivalently the single-linkage
+dendrogram cut at $\varepsilon$. It contains no information beyond that
+partition. The full filtration is still useful as an offline check that no
+$H_1$ feature was missed, but a runtime that reads only fixed-scale $H_0$ need
+not build a Vietoris--Rips complex. V2 makes this simplification explicit.
 
 \paragraph{Spatial and bio-inspired routing.}
 Vorticity Dissipation Routing (VDR), the repository's spatial potential-gradient
@@ -161,8 +196,10 @@ damped rotation law in the control plane, and a probabilistic phase-aligned egre
 rule---has not been evaluated for DDoS isolation in a name-based fabric. The
 closest discrete mechanism is DDMR; the closest continuous mechanism is a weighted
 metric, which is what CRMR reduces to at a fixed $\theta$. The contribution is the
-continuity and its measured boundary, not a new persistence algorithm: every phase
-is an ordinary real filtration, so the implementation reuses the M11 pipeline.
+continuity and its measured boundary, not a new persistence algorithm: every
+phase is an ordinary real filtration. V1 reused the M11 pipeline; V2 keeps that
+pipeline for the offline topological evidence and uses the equivalent
+single-linkage partition at run time.
 
 \section{System model}
 \label{sec:model}
@@ -191,12 +228,19 @@ scales the defensive coordinates. The phase follows a damped second-order law
 \begin{equation}
 \ddot\theta + 2\zeta\omega\,\dot\theta + \omega^2\big(\theta-\theta^*(t)\big)=0,
 \qquad
-\theta^*(t)=\frac{\pi}{2}\,\sigma\!\left(\frac{A(t)-A_0}{s}\right),
+\theta^*(t)=\frac{\pi}{2}\,
+\operatorname{clip}\!\left(\frac{A(t)-A_{\mathrm{lo}}}{A_{\mathrm{hi}}-A_{\mathrm{lo}}},0,1\right),
 \label{eq:phase}
 \end{equation}
-with $\zeta=1$, $\omega=3$\,rad/s, and a saturated target. There is no attack
-flag and no clock in \eqref{eq:phase}: the target is a function of the same
-anomaly the discrete controller uses. The amplitude follows
+with frozen $A_{\mathrm{lo}}=0.20$, $A_{\mathrm{hi}}=0.80$, $\zeta=1$ and
+$\omega=3$\,rad/s. The target is a saturated clipped-linear ramp, not a
+sigmoid: the submitted manuscript wrote a logistic
+$\sigma((A-A_0)/s)$, but no steepness $s$ exists in the frozen code or the
+pre-registration. The actual law, which generated every reported V1 number, is
+\eqref{eq:phase}; V2 corrects the equation and the parameter table rather than
+inventing a value for $s$. There is no attack flag and no clock in
+\eqref{eq:phase}: the target is a function of the same anomaly the discrete
+controller uses. The amplitude follows
 $R(t)=1+\rho\,\mathrm{clip}(A,0,1)$ with $\rho=1$. Figure~\ref{fig:phasor} shows
 the construction: the phase is the angle between the prefix axis and the
 defensive axis, and the projections of $\psi$ are the metric weights.
@@ -234,15 +278,18 @@ and the filtration radius scales with the phase,
 \qquad \varepsilon_0=0.25 .
 \end{equation}
 
-A remark that matters for implementation: a rigid rotation of the point cloud,
-$x_j\mapsto e^{i\theta}x_j$, would preserve all pairwise distances and leave every
-persistence diagram unchanged. The rotation must act on the metric weights, as in
-\eqref{eq:coords}, or it is a no-op. The phase is therefore a genuine parameter of
-the topology, not a relabelling.
+A remark that matters for implementation: as stated in the introduction, a
+rigid rotation of the point cloud, $x_j\mapsto e^{i\theta}x_j$, preserves all
+pairwise distances and leaves every persistence diagram unchanged. The rotation
+acts on the metric weights, as in \eqref{eq:coords}, or it is a no-op. The phase
+is therefore a genuine parameter of the topology, not a relabelling.
 
 \subsection{Phase-aligned routing}
-At each control tick the router computes the $H_0$ components of the
-phase-weighted complex at $\varepsilon(\theta)$ and their centroids. A component
+At each control tick the router needs the $H_0$ components of the
+phase-weighted complex at $\varepsilon(\theta)$ and their centroids. V1 obtained
+them from ripser; V2 obtains the same partition from the connected components
+of the threshold graph (union--find), as justified in
+Section~\ref{sec:h0-equivalence}. A component
 whose mean anomaly and jitter exceed the defence thresholds is the attack
 component; flows whose nearest centroid is the attack component stay on the
 primary instance, so the attack cannot displace legitimate traffic onto the
@@ -286,13 +333,23 @@ points; energy below the prevented-loss energy. A pilot on seed 2026 fixed the
 values and is excluded; the evaluation uses seeds 2030--2059 (30 paired seeds).
 The flapping CDR gap is a measured boundary, not a pass criterion. The frozen
 protocol is in \texttt{docs/crmr-predictions.md} of the accompanying repository.
+The confirmatory protocol and its 30 evaluation seeds are unchanged in V2.
+All new analyses---the H$_0$/clustering audit, the controller-gain sweep, the
+stealth adversaries and the packet-level model---are post-hoc and exploratory.
+They are registered in a dated V2 amendment
+(\texttt{docs/crmr-v2-amendment.md}), are reported whether favourable or not,
+and never enter the V1 pass/fail verdict. In particular, the original default
+$\zeta=1,\omega=3$ is not replaced by a value selected on the evaluation seeds.
 
 \paragraph{Metrics.}
 Legitimate CDR is the delivered fraction of legitimate requests in the attack
 windows, overall and for the attacked prefix (block 0); p95 latency is computed
 over delivered legitimate requests; peak reconfiguration is the largest
-single-tick change of $p(t)$; energy is the four-dimensional homology time at
-15\,W against 0.02\,J per prevented legitimate loss.
+single-tick change of $p(t)$. V1 energy was the Vietoris--Rips computation time
+at the stipulated 15\,W CPU power against 0.02\,J per prevented legitimate
+loss. V2 energy is the same accounting with the runtime H$_0$ kernel
+(union--find); the retained offline H$_1$ audit is reported separately and is
+not charged to the online loop.
 
 Table~\ref{tab:params} lists the frozen constants.
 
@@ -312,12 +369,19 @@ Attack load & 500 requests/s, 20 bots, block 0 \\
 Regimes & sustained $[30,45]$\,s; flapping $5\times3$\,s \\
 Control tick / anomaly window & 0.1\,s / 1\,s (10\,s warm-up) \\
 Phase dynamics & $\zeta=1$, $\omega=3$\,rad/s, $\rho=1$ \\
-Phase thresholds & $A_0=0.2$, $A_{\mathrm{hi}}=0.8$, calm $\theta<0.05$ \\
+Phase target & clipped linear, $A_{\mathrm{lo}}=0.20$, $A_{\mathrm{hi}}=0.80$ \\
+Phase thresholds & calm $\theta<0.05$; no sigmoid steepness $s$ \\
 Manifold & 150 flows, $\varepsilon_0=0.25$, period 2\,s \\
 Seeds & 30 paired (2030--2059); pilot 2026 excluded \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\noindent The sigmoid steepness $s$ requested by the reviewer is \emph{not a
+parameter of the study}: the submitted Eq.~(3) was a typesetting error, and the
+frozen target was always the clipped-linear law in Eq.~\eqref{eq:phase} above.
+Its slope between the thresholds is $(\pi/2)/(A_{\mathrm{hi}}-A_{\mathrm{lo}})
+=2.618$\,rad per unit anomaly; it is not a free parameter.
 
 \section{Results}
 \label{sec:results}
@@ -415,28 +479,104 @@ about twice the settling time and the gap vanishing as the burst lengthens.}
 \end{figure}
 
 \subsection{The topology of isolation is zero-dimensional ($H_0$)}
-Contrary to the initial hypothesis that attacks would form persistent $H_1$ loops
-(routing holes), our analysis of 7{,}289 phase-active epochs reveals that attacks
-manifest strictly as new $H_0$ components (disconnected clusters). This is a
-fundamental insight: DDoS isolation in name-based fabrics is driven by
-connectivity separation, not hole-avoidance. Future topological routing protocols
-should optimize for $H_0$ clustering rather than $H_1$ cycle detection.
+\label{sec:h0-equivalence}
+The offline Vietoris--Rips audit contradicts the initial hypothesis that attacks
+would form persistent $H_1$ loops (routing holes). Across the 30 evaluation seeds
+and both regimes, all 951 phase-active manifold epochs (542 under flapping and
+409 under sustained attack; 16{,}700 control ticks have $\theta>0.05$) give
+$\beta_1=0$. The attack appears only as new $H_0$ components.
 Figure~\ref{fig:betti} shows the mechanism for a sustained run: after the first
 manifold epoch, calm conditions give $\beta_0=1$; the attack splits the complex
 into two and then three components, and $\beta_0$ returns to one afterwards.
-Across ten evaluation seeds $\beta_1$ is zero in every CRMR phase-active epoch;
-the discrete DDMR complex produces a short-lived $H_1$ feature in $2.1\%$ of
-flapping and $6.3\%$ of sustained shock epochs, with no persistence beyond one
-epoch. The router uses the $H_0$ partition and its centroids; no part of the
-mechanism depends on a loop.
+The V1 comparison also found short-lived $H_1$ features in the discrete DDMR
+complex ($2.1\%$ of flapping and $6.3\%$ of sustained shock epochs, no
+persistence beyond one epoch). CRMR never uses a loop.
+
+There is a stronger conclusion for the algorithm. At one fixed scale the
+$H_0$ part of a Vietoris--Rips filtration is exactly the connected-component
+partition of the graph whose edges join pairs at distance at most
+$\varepsilon$: it is the single-linkage dendrogram cut at $\varepsilon$.
+Computing the full persistence diagram can only add evidence about $H_1$; it
+cannot change the fixed-scale $H_0$ partition that the router consumes.
+We therefore keep ripser for the offline audit above and replace the runtime
+path by a threshold graph with union--find. The two paths were compared on the
+actual point clouds of all 951 phase-active epochs: the label of every flow in
+every epoch is identical, not merely the component count. The runtime no
+longer requires ripser at all.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.66\linewidth]{crmr_betti.pdf}
-\caption{Betti numbers of the phase-weighted complex under the sustained regime
-(seed 2030). $H_0$ splits during the attack; $H_1$ is zero throughout. The
-isolation is zero-dimensional.}
+\caption{V1 offline Vietoris--Rips audit of the phase-weighted complex under the
+sustained regime (seed 2030). $H_0$ splits during the attack; $H_1$ is zero
+throughout. V2 uses the equivalent H$_0$ threshold components at run time.}
 \label{fig:betti}
+\end{figure}
+
+\subsection{From topology to a lightweight partition}
+The equivalence makes the TDA pipeline unnecessary on the hot path, but it does
+not by itself show that replacing it is harmless. We therefore reran the full
+30-seed V1 loop with five partitioners on the same phase-weighted clouds,
+centroids and routing rule. \textbf{DBSCAN} used the same $\varepsilon(\theta)$;
+at \texttt{minPts}$=1$ it must coincide with connected components, while
+\texttt{minPts}$=4$ is a genuinely different density rule (noise points become
+singleton components so that every flow still has a routing decision).
+\textbf{k-means} was given the generous oracle $k=\beta_0$ from the H$0$
+partition; it still has to choose centroids and can merge or split differently.
+All variants keep the controller and all other constants frozen.
+
+\begin{table}[t]
+\centering
+\small
+\caption{V2 exploratory partition baselines on the frozen 30 evaluation seeds
+(CRMR arm only; selected columns). CDR entries are mean$\pm$95\% CI. Every
+method has the same peak churn, $0.157$ under both regimes. Energy is the
+sequential kernel microbenchmark in Fig.~\ref{fig:partition-energy}; V1
+ripser is shown for comparison.}
+\label{tab:clustering}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Partitioner & CDR sustained & CDR flapping & $E_{\mathrm{sus}}$ (J) & $E_{\mathrm{flap}}$ (J) \\
+\midrule
+H$_0$ union--find & $97.242\pm.312$ & $86.789\pm.478$ & 0.100 & 0.131 \\
+ripser (V1, H$_0$+H$_1$) & $97.242\pm.312$ & $86.789\pm.478$ & 3.297 & 4.332 \\
+DBSCAN, minPts=1 & $97.242\pm.312$ & $86.789\pm.478$ & 0.128 & 0.174 \\
+DBSCAN, minPts=4 & $97.359\pm.242$ & $86.885\pm.518$ & 0.113 & 0.153 \\
+k-means, $k=\beta_0$ & $97.228\pm.315$ & $86.627\pm.484$ & 4.286 & 5.593 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three single-linkage-equivalent rows are identical to the last reported
+digit in every performance metric (CDR, both prefix CDRs, p95 latency, peak and
+total churn, switches). DBSCAN with minPts$=4$ differs from the H0 partition
+by $+0.118\pm0.157$ CDR points (paired 95\% CI) under sustained attack and
+$+0.097\pm0.188$ under flapping. k-means is $0.014\pm0.016$ points lower under
+sustained and $0.162\pm0.196$ lower under flapping. These are not material
+downstream gains; in particular, even an oracle-$k$ k-means does not improve the
+partition that matters. The TDA formulation therefore has no demonstrated
+operational advantage here, and the honest description is a distance-threshold
+single-linkage mechanism informed by, not dependent on, persistent homology.
+
+The energy consequence is large. A sequential microbenchmark timed 92 real
+phase-active clouds (39 sustained, 53 flapping), seven interleaved repeats per
+kernel. A V2 H$_0$ call takes $0.48$\,ms against $16.0$\,ms for V1 ripser;
+including the measured number of calls per run and the stipulated 15\,W CPU
+power, the runtime cost falls from $3.30$ to $0.10$\,J per sustained run and
+from $4.33$ to $0.13$\,J per flapping run, a $33\times$ reduction
+(Fig.~\ref{fig:partition-energy}). The offline H$_1$ audit is not free, but it
+is not a per-decision cost and is not charged to the online loop. k-means is
+the most expensive alternative here because of its repeated initialisation;
+simple DBSCAN costs about $1.3\times$ the union--find kernel.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\linewidth]{crmr_v2_partition_energy.pdf}
+\caption{Sequential runtime energy per CRMR run (derived from measured
+per-call time, mean calls per run, and the stipulated 15\,W). The V1 ripser
+path is the expensive upper bar; the equivalent H$_0$ union--find is the
+cheapest and matches it exactly. Log scale.}
+\label{fig:partition-energy}
 \end{figure}
 
 \subsection{Churn and energy}
@@ -446,7 +586,7 @@ state transitions ($10.13$ per flapping run for both arms; $2.27$ versus $2.40$ 
 sustained). What the rotation removes is the thundering herd at each edge, not the
 need to reconfigure.
 
-The four-dimensional homology cost (Fig.~\ref{fig:energy}) is $3.31$\,J per sustained run against
+The V1 four-dimensional homology cost (Fig.~\ref{fig:energy}) is $3.31$\,J per sustained run against
 $14.08$\,J of prevented-loss energy (ratio $0.235$, 30/30 seeds pass); under
 flapping it is $4.44$\,J against $7.70$\,J (ratio $0.577$, 30/30 pass). The
 break-even is $4.7$\,mJ per prevented request under the sustained regime and
@@ -455,6 +595,9 @@ with an order of magnitude of margin; if a prevented loss is worth less than
 $4.7$\,mJ the energy clause would refute the mechanism, exactly as the
 anti-cheat clause of the original brief demands to be checked.
 Table~\ref{tab:h15} collects the pre-registered criteria.
+The V2 runtime replaces that cost by $0.100$\,J per sustained run, so the
+online energy clause is met with a much larger margin; the offline
+topological audit of Sect.~\ref{sec:h0-equivalence} remains optional evidence.
 
 \begin{table}[t]
 \centering
@@ -478,10 +621,235 @@ Energy, sustained (CPU/saved) & $0.235$ & $<1.0$ & pass \\
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.55\linewidth]{crmr_energy.pdf}
-\caption{Energy accounting. The four-dimensional homology cost (blue) against the
-energy of the prevented legitimate losses (green) under the two regimes.}
+\caption{V1 energy accounting. The four-dimensional homology cost (blue)
+against the energy of the prevented legitimate losses (green). V2 replaces the
+online blue cost by $0.100$\,J (sustained) and $0.131$\,J (flapping); see
+Fig.~\ref{fig:partition-energy}.}
 \label{fig:energy}
 \end{figure}
+
+\subsection{Exploratory controller-gain frontier}
+\label{sec:pareto}
+The frozen gains were $\zeta=1,\omega=3$. To ask whether the flapping penalty is
+an artefact of that single choice, we ran a post-hoc exploratory grid over the
+reviewer-requested $\omega\in\{1,3,6,10\}$\,rad/s at $\zeta=1$, and additionally
+over $\zeta\in\{0.5,1,2\}$ at the same omegas (12 cells, the frozen 30 paired
+evaluation seeds, 3\,s flapping regime, 360 runs). The full grid is in
+Table~\ref{tab:pareto} and Fig.~\ref{fig:pareto}; intervals are percentile
+bootstrap 95\% CIs over seeds. A cell is called non-dominated when no other
+cell has both at least its CDR and no more peak churn, with one inequality
+strict. This is a description of the measured frontier, not a significance
+test, and it is not a new confirmatory selection of a default.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.76\linewidth]{crmr_v2_pareto.pdf}
+\caption{V2 exploratory Pareto view of the 12-point $\omega,\zeta$ grid under
+3\,s flapping (30 seeds; point and bootstrap 95\% CI). Filled markers are
+$\zeta=1$ joined in order of increasing $\omega$; hollow markers are the two
+secondary damping values. Colour encodes $\omega$ and marker shape encodes
+$\zeta$. Lower and right is worse. The frozen setting
+$(\zeta,\omega)=(1,3)$ is dominated by slower/more damped settings, while
+faster rotations move toward DDMR's peak churn without recovering its CDR.}
+\label{fig:pareto}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Exploratory 30-seed flapping results for every $(\zeta,\omega)$ cell
+(mean [bootstrap 95\% CI]). Peak churn is the mean per-run maximum single-tick
+share change; TV is mean total variation. A dagger marks a non-dominated cell
+by point estimates. V1 default is $(1,3)$; V1 DDMR reference is CDR $97.98$ and
+peak churn $1.00$. All results here are post hoc.}
+\label{tab:pareto}
+\begin{tabular}{@{}cclcl@{}}
+\toprule
+$\zeta$ & $\omega$ & CDR (\%) [95\% CI] & peak churn [95\% CI] & TV \\
+\midrule
+0.5 & 1 & 85.92 [85.42, 86.44] & 0.088 [0.086, 0.091] & 9.83 \\
+0.5 & 3 & 85.77 [85.07, 86.46] & 0.364 [0.292, 0.449] & 10.06 \\
+0.5 & 6 & 86.93 [85.84, 88.06] & 0.628 [0.579, 0.682] & 10.10 \\
+0.5 & 10 & 87.35 [86.20, 88.50] & 1.000 & 10.01 \\
+1 & 1 & 89.65 [89.23, 90.09] & 0.0521 [0.0514, 0.0532] & 7.44$^\dagger$ \\
+1 & 3 & 86.79 [86.35, 87.28] & 0.1570 & 10.02 \\
+1 & 6 & 87.39 [86.55, 88.22] & 0.423 [0.364, 0.493] & 10.28 \\
+1 & 10 & 87.39 [86.31, 88.55] & 1.000 & 13.49 \\
+2 & 1 & 89.64 [89.17, 90.08] & 0.0241 [0.0240, 0.0244] & 4.53$^\dagger$ \\
+2 & 3 & 89.79 [89.19, 90.44] & 0.0834 [0.0814, 0.0854] & 9.04$^\dagger$ \\
+2 & 6 & 85.01 [83.72, 86.50] & 0.9667 [0.9519, 0.9804] & 91.04 \\
+2 & 10 & 87.05 [85.80, 88.37] & 1.000 & 14.83 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three results answer the reviewer's question. First, a \emph{faster} rotation
+does not rescue the flapping CDR: at $\zeta=1$, going from $\omega=3$ to
+$\omega=6$ or $10$ raises CDR only from $86.79$ to $87.39$ points ($+0.60$),
+while peak churn rises from $0.157$ to $0.423$ and then to $1.000$. At
+$\omega=10$ the supposed continuous controller is operationally discrete: its
+peak per-tick change equals DDMR's and it retains no smoothing advantage.
+The 11.2-point loss is therefore not removed by making the same critically
+damped loop faster; faster only erodes the property CRMR was designed to
+provide. Second, the frontier is not monotone in $\omega$: the underdamped
+$\zeta=0.5$ cells do not dominate, and $\zeta=2,\omega=6$ is especially bad
+(CDR $85.01$, peak churn $0.967$, TV churn $91.0$; slow ringing accumulates
+many changes). Third, the frozen default is \emph{not} Pareto-optimal in this
+grid. The three non-dominated cells are $\zeta=1,\omega=1$ (CDR $89.65$, peak
+churn $0.0521$), $\zeta=2,\omega=1$ ($89.64$, $0.0241$) and $\zeta=2,\omega=3$
+($89.79$, $0.0834$). The last recovers $3.00$ CDR points relative to the frozen
+default and roughly halves its peak churn, while leaving a gap to DDMR of
+$8.19$ points. This is an exploratory lead for a separately pre-registered
+confirmatory hold-out, not a reason to rewrite the V1 primary result or to
+claim that $\zeta=2,\omega=3$ is the new default. It does show that the
+11.2-point penalty is a property of the chosen response, not a fundamental
+limit of smooth metric rotation.
+
+\subsection{Adversarial robustness: stealth exposes the boundary}
+\label{sec:adversarial}
+The original botnet sent 25 requests/s per bot with elevated jitter; both
+features were deliberately unlike the legitimate traffic. We added three
+post-hoc variants while keeping the aggregate offered attack rate at
+500 requests/s, the topology, capacity, control law and 30 paired evaluation
+seeds fixed. \emph{Jitter mimic} keeps 20 bots at 25/s but draws their
+inter-arrival jitter from the legitimate exponential law (mean 2\,ms).
+\emph{Low-rate distributed} spreads the same 500/s over 1{,}000 virtual bot
+flows (0.5/s on average each) with the original elevated jitter.
+\emph{Joint mimic} combines both: 1{,}000 flows at 0.5/s with legitimate
+jitter. Physical bot access nodes and total attack volume are unchanged. We
+measure the operating rule's attack-flow true-positive rate (TPR): the fraction
+of attack requests in attack windows that are nearest to an attack-flagged
+component while the phase is active. False-positive rate (FPR) is the same
+fraction for legitimate requests.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Exploratory adversarial results (30 paired seeds; sustained/flapping
+where two values appear). CRMR CDR and TPR are in attack windows. Static T-NDN
+CDR is $73.82/73.93$ for the default and jitter-mimic streams and
+$73.71/73.63$ for the low-rate and joint-mimic streams. DDMR CDR is shown for
+context. Under all three stealth variants CRMR's attack TPR is zero or
+effectively zero, and its CDR collapses toward the static baseline.}
+\label{tab:attack}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Adversary & CRMR CDR (\%) & CRMR TPR & CRMR FPR & DDMR CDR (\%) \\
+\midrule
+Default (V1) & 97.24 / 86.79 & 0.866 / 0.350 & 0.0018 / 0.0007 & 99.68 / 97.98 \\
+Jitter mimic & 75.33 / 77.89 & 0 / 0 & 0 / 0 & 73.95 / 74.20 \\
+Low-rate distributed & 75.58 / 77.87 & 0.0002 / 0.0002 & 0.0004 / 0.0001 & 74.44 / 73.94 \\
+Joint mimic & 75.55 / 77.86 & 0 / 0 & 0 / 0 & 73.72 / 73.91 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The result is negative and it is the central security finding of V2. The
+default adversary reproduces V1 and has TPR $0.866$ sustained and $0.350$
+flapping with very low FPR. Against jitter mimicry, every attack-flow TPR is
+zero: the anomaly coordinate is still high, but the cluster fails the defence
+condition on jitter. CRMR's CDR is only $1.5$ points above static under
+sustained attack and $4.0$ points above static under flapping; DDMR also loses
+its advantage. Against low-rate distributed bots, per-flow rates stay below
+the detector's floor, so the anomaly coordinate is near zero: TPR is at most
+$0.0002$ and the CDR gain over static is at most $4.3$ points. Joint mimicry is
+indistinguishable on both axes, with TPR $0$ and CDR essentially at static.
+The false-positive rates are tiny, which only means the detector rarely cries
+wolf; it does not mean it catches the wolf. The phase still rotates because the
+block monitor sees the aggregate load, but without an attack component to hold
+on the primary the router is merely redistributing all traffic, including the
+attack. These three adversaries are not an exhaustive threat model---we did
+not implement an adaptive attacker---but they refute any claim of general
+DDoS security. The valid claim is narrow: CRMR smooths reconfiguration and
+improves delivery against the specified, non-mimicking high-rate/high-jitter
+attack. V2's abstract and conclusions say no more than that.
+
+\subsection{Packet-level validation: finite PIT, lifetimes and aggregation}
+\label{sec:packet}
+The fluid model has no per-Interest state. We therefore built a deliberately
+small SimPy discrete-event packet model on a 24-node logical topology: 16
+legitimate access nodes and four bot access nodes attach to a gateway, which
+forwards to one primary and two replicas. Four hundred virtual legitimate
+flows (map to the 16 access nodes) send 200/s in total; 20 bot flows send
+500/s to the same sole block. The gateway has one shared finite PIT (256
+entries in the main run; swept over 64,128,256,512), Interest lifetime 1\,s,
+and every instance has a bounded FIFO queue of 128 Interests and 200/s sparse
+service. Identical-name Interests aggregate; the main run gives every Interest
+a unique name, so an attacker can force one PIT entry per Interest. Delivery
+is counted only when a Data packet returns while the PIT entry is still
+pending. The control law, anomaly monitor, manifold epochs and routing rules
+are the frozen CRMR/DDMR ones; CRMR uses the V2 H$_0$ kernel. Ten independent
+RNG runs per arm and regime are used. This is a packet-level model, but it is
+\emph{not} ns-3/ndnSIM and is not a substitute for an ndnSIM reproduction.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Packet-level finite-PIT results (10 independent runs per cell;
+mean$\pm$95\% CI). PIT peak is the maximum occupancy (capacity 256). CRMR
+reproduces the fluid CDR ordering at this capacity, but its p95 latency is much
+worse than DDMR's because the ramp sends some legitimate Interests into the
+overloaded primary's queue.}
+\label{tab:packet}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Regime & Arm & CDR (\%) & p95 (ms) & peak churn & PIT peak & PIT-full legit drops \\
+\midrule
+sustained & static & $29.08\pm0.42$ & 639.9 & 0.000 & 128 & 0 \\
+sustained & DDMR & $99.65\pm0.24$ & 42.4 & 1.000 & 148 & 0 \\
+sustained & CRMR & $96.90\pm0.36$ & 535.2 & 0.157 & 256 & 10.8 \\
+\midrule
+flapping & static & $30.05\pm0.63$ & 639.9 & 0.000 & 128 & 0 \\
+flapping & DDMR & $99.55\pm0.24$ & 170.9 & 1.000 & 151.6 & 0 \\
+flapping & CRMR & $85.78\pm0.94$ & 637.6 & 0.157 & 256 & 61.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{crmr_v2_packet.pdf}
+\caption{V2 SimPy packet-level model (not ndnSIM). (a) Delivered legitimate
+CDR with finite shared PIT (256) and bounded per-instance queues; absolute
+static levels are low because all legitimate traffic in this small topology is
+on the attacked block. (b) Flapping CDR against PIT capacity: below 256 entries
+PIT exhaustion hurts both smooth and discrete control. (c) When all attack
+Interests share one name, aggregation collapses them and all arms recover.
+Ten seeds per point.}
+\label{fig:packet}
+\end{figure}
+
+At PIT capacity 256 the packet model reproduces the qualitative CDR ordering
+and the central smooth-versus-discrete exchange of the fluid model: sustained
+CRMR delivers $96.90\%$ against $99.65\%$ for DDMR and $29.08\%$ for static;
+3\,s flapping delivers $85.78\%$ against $99.55\%$ and $30.05\%$. The
+flapping penalty is therefore not an artefact of the capacity formula alone.
+The agreement is not exact and should not be read as one-to-one: the packet
+topology has one attacked block (so its static CDR is closer to the fluid
+block-0 CDR than to the 20-block overall CDR), deterministic service times,
+and only ten runs. More importantly, the fluid claim of unchanged latency does
+\emph{not} survive: packet-level CRMR p95 latency is $535$\,ms (sustained) and
+$638$\,ms (flapping), versus $42$ and $171$\,ms for DDMR. The phase ramp puts a
+tail of legitimate Interests behind attack traffic in the primary queue and in
+the shared PIT. Smoothing the per-tick control change does not make per-packet
+latency smooth.
+
+The finite PIT also creates a boundary outside the fluid model. In 3\,s
+flapping, reducing PIT capacity from 512 to 256 leaves CRMR at $87.59$ to
+$85.78\%$, but at 128 and 64 entries its CDR falls to $68.76\%$ and $58.23\%$;
+DDMR is hit even harder ($45.63\%$ and $42.17\%$), while static is near
+$30\%$. At a small PIT the smooth and discrete controllers both lose most of
+their protection because attack Interests fill the shared gateway PIT; the
+ranking can even reverse. This is exactly the NDN-specific bottleneck the
+fluid model could not represent, and it means the packet-level result is a
+qualified validation, not an unqualified confirmation. Finally, aggregation
+is protective when names collide: if all attack Interests use one name, the
+packet model records about 5{,}400--7{,}500 aggregation hits per run, static
+CDR rises to about $99\%$, and all three arms deliver nearly $100\%$. An
+attacker must use non-aggregatable names for the resource-exhaustion scenario
+above; name uniqueness is part of the threat model, not an implementation
+detail. A full ndnSIM study with real NDN strategy, content store, retransmissions
+and multiple topologies remains open.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -493,9 +861,15 @@ reconfiguration, at the same latency and a modest energy cost. For a 3\,s
 flapping attack, the same rotation costs 11.19 points, because the ramp is a
 larger fraction of the burst. The burst sweep turns this into a quantitative
 design rule: the gap peaks when the burst duration is comparable to the
-controller's settling time and decays as the burst lengthens. A network that
-expects sustained DDoS pressure should rotate; a network that expects short
-bursts should switch, or rotate faster and accept the higher per-tick churn.
+controller's settling time and decays as the burst lengthens. The V2 frontier
+refines the original advice. At $\zeta=1$, increasing $\omega$ does not recover
+the lost CDR; it mainly turns the controller back into a near-discrete switch.
+The non-dominated exploratory cells are slower or more damped than the frozen
+default, so the defensible statement is that a network expecting short bursts
+should prefer discrete switching with today's default, and that a re-tuned,
+more damped setting is a candidate for a fresh confirmatory study. The
+packet-level model adds a further cost that the fluid latency metric hides: the
+ramp increases the legitimate p95 latency even while it reduces peak churn.
 
 \paragraph{Why the peak matters.}
 The total reconfiguration is invariant ($10.02$ versus $10.07$), so the benefit is
@@ -504,31 +878,51 @@ table, signal a replica, or drain a queue cares about the size of a single
 reconfiguration, not only its integral. Spreading a $100\%$ switch over one
 second reduces the instantaneous load on the control plane and on the replica's
 admission control. This is the operational meaning of the $6.4\times$ peak
-reduction, and it is testable in a packet-level implementation; ours is not.
+reduction. The V2 packet-level model confirms that the peak-churn accounting is
+realisable with explicit Interest state (0.157 against 1.000 under its default
+PIT capacity), while showing that the same ramp can queue legitimate Interests
+and raise tail latency. Smoothing the control change is not a latency
+optimisation.
 
 \paragraph{What the topology does and does not do.}
 The phase-weighted complex splits the attack into its own $H_0$ component and the
 router uses the component boundary to decide which flows may move. It does not
-produce persistent $H_1$ loops, and no part of the mechanism depends on them. The
-value of persistent homology here is a robust, parameter-light partition
-(components and centroids), not a hole detector. Papers that claim a
-``topological hole'' should measure $\beta_1$; ours does not support the claim.
+produce persistent $H_1$ loops, and no part of the mechanism depends on them.
+Moreover, fixed-scale $H_0$ is the single-linkage partition; it has no
+operational content beyond connected components, and V2's DBSCAN/k-means
+baselines show no material downstream gain from the persistence framing.
+Persistent homology's remaining role is an offline negative result and an
+interpretive language for the component split. The algorithm should be
+described as distance-threshold single linkage driven by a continuous metric
+phase, not as a TDA gain. Papers that claim a ``topological hole'' should
+measure $\beta_1$; ours does not support the claim.
 
 \paragraph{Limitations.}
-The evidence is a control-plane and capacity model, not a packet trace. The
-attack signature is stipulated: bots send 25 requests/s each with high jitter,
-which the four-dimensional space separates by construction. A low-rate,
-jitter-mimicking attack would not separate on these axes and was not tested. The
-capacity model is a per-instance drop-tail queue; there is no PIT, no cache, no
-per-packet strategy and no link-level congestion. The fabric assumes a healthy
-replica with spare capacity; if all three instances are attacked the mechanism has
-nowhere to move traffic. The energy clause depends on a stipulated 0.02\,J per
-prevented loss; the break-even is reported so the verdict can be recomputed for
-any other value. Thresholds were frozen from a pilot seed, and the controller
-gains ($\zeta=1$, $\omega=3$) were fixed before the evaluation but not optimised;
-a faster rotation would reduce the CDR gap and increase the peak churn, and the
-Pareto frontier is not mapped here. Finally, one topology family and one attack
-volume are tested.
+The evidence remains one 100-node topology family and one attack volume. The
+security boundary is now measured rather than assumed: jitter mimicry,
+low-rate distributed bots and their combination drive CRMR's attack TPR to
+zero or $0.0002$ and its CDR gain over static to at most $4.3$ points. Those
+three adversaries are still stipulated; adaptive or colluding attackers,
+legitimate-traffic heterogeneity and multiple attack volumes remain untested.
+The capacity model has a per-instance queue but no cache, packet scheduling or
+link congestion. The V2 packet model adds finite PIT, Interest lifetime,
+aggregation, bounded service queues and per-Interest delivery, but it is a
+single 24-node SimPy topology with synthetic names, deterministic service and
+ten runs; it is not ns-3/ndnSIM. It reproduces the CDR ordering at 256 PIT
+entries and the flapping penalty, yet shows that the unchanged-latency claim
+does not transfer and that PIT exhaustion at 64--128 entries can eliminate the
+gain or reverse the ranking. Interest aggregation makes a same-name attack
+harmless, so an attacker must use unique names. The fabric assumes a healthy
+replica; if all instances are attacked there is nowhere to move traffic. Energy
+is CPU time at a stipulated 15\,W and 0.02\,J per prevented loss, not a power
+meter measurement; the break-even is reported so the verdict can be recomputed.
+The lightweight kernel reduces the online energy by $33\times$, while the
+offline H$_1$ audit still uses ripser and is not free. The controller gains were
+frozen from a pilot, not optimised; the V2 frontier is post hoc and no new
+default is confirmed. The signal sigmoid slope written in the submitted
+equation was corrected in V2; the pre-registered code always used the
+clipped-linear law. Finally, the DBSCAN/k-means comparisons are partition-level
+substitutes, not a proof that no clustering method could ever help.
 
 \section{Conclusion}
 \label{sec:conclusion}
@@ -537,11 +931,26 @@ We replaced the discrete dimension jump of DDMR with a continuous rotation of th
 metric space and measured its operating envelope. Under a sustained DDoS, CRMR
 keeps legitimate delivery within 2.4 points of DDMR and 23.4 points above static
 T-NDN while removing $84\%$ of the peak reconfiguration, with no latency penalty
-and a passing energy accounting. Under flapping bursts the rotation cannot complete
-inside the burst; the boundary is measured rather than assumed. Persistent homology
-separates the attack as a zero-dimensional component, not as a hole. Continuity is
-a design parameter: it trades reconfiguration smoothness for delivery when attacks
-are shorter than the rotation, and the exchange rate is quantified here.
+and a passing energy accounting in the fluid model. Under flapping bursts the
+rotation cannot complete inside the burst; the boundary is measured rather than
+assumed. The topology that does the work is ordinary zero-dimensional
+connectivity: fixed-scale $H_0$ is single linkage and gives no $H_1$ feature.
+Its lightweight union--find implementation is exactly equivalent, $33\times$
+cheaper in estimated runtime energy, and outperforms no baseline by a material
+amount. Continuity is a design parameter: it trades reconfiguration smoothness
+for delivery when attacks are shorter than the rotation, and the exchange rate
+is quantified here.
+
+Three V2 results limit the conclusions. The exploratory frontier does not
+support rotating faster as a remedy; it points to slower, more damped settings
+that require a fresh confirmatory test. Stealthy jitter or low-rate distributed
+bots make the attack-flow signal disappear, so the security claim is confined
+to the specified high-rate/high-jitter adversary. A small packet-level model
+with finite PIT reproduces the delivery ordering at moderate PIT capacity but
+adds a large latency tail and shows that PIT exhaustion can erase the gain.
+The contribution is therefore a measured, honestly scoped control-smoothing
+mechanism and a negative result about its topological framing and security
+generality, not a general DDoS defence.
 
 \paragraph{Design rule for network operators.}
 \begin{itemize}
@@ -551,17 +960,27 @@ twice the controller's settling time.
 \item In the 3\,s flapping regime the network cannot complete the phase rotation;
 the measured penalty is $11.2$ CDR points, and the sweep shows that the gap is
 larger for shorter bursts and falls to $5.6$ points at 15\,s.
-\item Operators must either use discrete switching (DDMR) for high-frequency
-flapping, or reduce the damping ratio $\zeta$ (or increase the rotation frequency
-$\omega$) to rotate faster, accepting the higher per-tick churn.
+\item For high-frequency flapping, use discrete switching with the frozen
+default. The exploratory sweep found that increasing $\omega$ alone does not
+recover CDR and drives peak churn toward DDMR's $1.00$. Slower/more damped
+settings were non-dominated but need out-of-sample confirmation.
+\item Security: apply CRMR only where the attack exhibits the specified
+per-flow rate or jitter signature. It is not a defence against jitter-mimicking,
+low-rate distributed or joint-mimic botnets, and finite-PIT exhaustion must be
+sized for in any deployment.
 \end{itemize}
 
 \paragraph{Reproducibility.}
 The simulator, the frozen pre-registration, the evaluation seeds, the per-seed
 CSVs and the figure-generation code are in the accompanying repository:
 \texttt{simulation/} (the CRMR model and the scenario), \texttt{tools/} (the
-benchmark) and \texttt{docs/crmr-predictions.md}. Every number in this paper is
-reproduced by that benchmark \cite{repo}. The repository README lists this paper with the
+benchmark) and \url{docs/crmr-predictions.md}. The V2 extra results are
+reproduced by \url{tools/benchmark_crmr_partitions.py},
+\url{benchmark_crmr_energy.py}, \url{benchmark_crmr_pareto.py},
+\url{benchmark_crmr_adversarial.py} and \url{benchmark_crmr_packet.py};
+the amendment is \url{docs/crmr-v2-amendment.md}. Original V1 numbers are
+reproduced by \url{tools/benchmark_crmr.py} on its intentionally legacy
+ripser path \cite{repo}. The repository README lists this paper with the
 layering and bio-control papers and records how the PDFs are built.\footnote{%
 Repository README: \href{../README.md}{\texttt{README.md}} (relative to
 \texttt{docs/}).}
@@ -579,6 +998,63 @@ a measured boundary in advance, not a pass criterion, precisely because the
 rotation's settling time and the burst length interact; the sweep in
 Fig.~\ref{fig:sweep} was pre-registered as the way to locate that interaction. No
 parameter, threshold or seed was changed after the evaluation run.
+
+\section{V2 post-hoc amendment and provenance}
+\label{app:v2}
+The V2 analyses are documented in \texttt{docs/crmr-v2-amendment.md}. They are
+exploratory and post hoc---not a time-stamped preregistration, and single-seed
+debug probes preceded the full runs: they reuse
+the frozen evaluation seeds 2030--2059 for paired comparisons, and the packet
+model uses independent seeds 2030--2039. They do not change the V1 protocol,
+the V1 default $(\zeta,\omega)=(1,3)$, or any V1 verdict. Every cell in the V2
+grids, including unfavourable and non-monotone cells, is reported.
+
+\begin{itemize}
+\item \textbf{H$_0$ equivalence audit.} All 30 seeds, both regimes, all
+  phase-active manifold calls. Raw rows:
+  \url{figures/crmr_v2_partition_audit.csv}; summary:
+  \url{figures/crmr_v2_equivalence.csv}. 951/951 label vectors are
+  identical between the V1 ripser path and the V2 union--find path; zero of 951
+  has $\beta_1>0$.
+\item \textbf{Clustering baselines.} Five partitioners on the same CRMR loop,
+  same 30 seeds and both regimes: H$_0$ union--find, V1 ripser, DBSCAN with
+  minPts 1 and 4, and k-means with $k$ set to the H$_0$ component count.
+  DBSCAN noise points are singleton components. Results:
+  \url{figures/crmr_v2_partition_summary.csv} and per-seed CSV. The
+  energy numbers in the paper come from the separate sequential microbenchmark
+  \url{figures/crmr_v2_energy_summary.csv} (92 clouds, 7 interleaved
+  repeats; not the parallel quality run, whose wall-clock timing would be
+  contended).
+\item \textbf{Controller-gain frontier.} $\omega\in\{1,3,6,10\}$\,rad/s crossed
+  with $\zeta\in\{0.5,1,2\}$, 30 seeds, flapping regime, 360 runs. No cell
+  replaces the default; non-dominated labels are descriptive. Raw:
+  \url{figures/crmr_v2_pareto_per_seed.csv}; summary:
+  \url{figures/crmr_v2_pareto_summary.csv}.
+\item \textbf{Adversarial variants.} Default (20 bots, 25/s, elevated jitter),
+  jitter mimic (20 bots, 25/s, legitimate exponential jitter mean 2\,ms),
+  low-rate (1{,}000 virtual flows, 0.5/s average, elevated jitter) and joint
+  mimic (1{,}000 flows, 0.5/s, legitimate jitter). All keep aggregate offered
+  load 500/s and the same physical bot access nodes. 30 paired seeds, both
+  regimes. TPR/FPR are per-request fractions in attack windows under the
+  router's actual flagged-component rule. Raw and summary:
+  \url{figures/crmr_v2_adversarial_summary.csv}. The adaptive-adversary case is
+  not tested.
+\item \textbf{Packet-level model.} SimPy, 24 logical nodes, one gateway with
+  shared finite PIT (default 256 entries; sensitivity 64/128/256/512),
+  Interest lifetime 1\,s, three instances each with a bounded 128-Interest FIFO
+  and deterministic 5\,ms service, explicit Interest aggregation. 400 virtual
+  legitimate flows at 200/s total and 20 bot flows at 500/s total share one
+  block. Ten independent runs per arm and regime. The model is not ns-3/ndnSIM;
+  it is a smaller packet-level check of the mechanisms absent from the fluid
+  model. Raw and summary: \url{figures/crmr_v2_packet_summary.csv}; the
+  same-name aggregation sensitivity is
+  \url{figures/crmr_v2_packet_aggregation_summary.csv}.
+\end{itemize}
+
+\noindent The submitted Eq.~(3)'s logistic target with free steepness $s$ was
+never implemented; the code and the frozen prediction document contain the
+clipped-linear target used by all V1 results. The corrected equation appears in
+Sect.~3.2 and Table~\ref{tab:params}. No numerical value of $s$ is invented.
 
 \begin{thebibliography}{9}
 

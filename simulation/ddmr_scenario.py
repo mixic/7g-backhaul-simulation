@@ -81,6 +81,11 @@ class Request:
     block: int
     attack: bool
     jitter_ms: float
+    # Optional physical source node for synthetic flow identities.  The fluid
+    # CRMR scenario uses this for many-bot adversaries: ``consumer`` is then a
+    # virtual flow id while ``source_node`` indexes the physical topology.
+    # Existing callers leave it as None and keep indexing by ``consumer``.
+    source_node: int | None = None
 
 
 @dataclass

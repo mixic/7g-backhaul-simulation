@@ -32,7 +32,8 @@ Three arms share the network, instances, request stream and capacity model:
 
 The control tick is 0.1 s so that the continuous migration is resolved; the
 manifold is recomputed every 2 s (and immediately when a discrete dimension
-changes).  The anomaly detector is the M11 block monitor with a 2 s window, so
+changes).  The anomaly detector is the M11 block monitor with the frozen 1 s
+window used in the evaluation, so
 the 3 s bursts are visible.
 """
 
@@ -74,6 +75,17 @@ ENERGY_PER_LOST_REQUEST_J = 0.02
 SEEDS = 30
 BASE_SEED = 2026
 STRATEGIES = ("static", "ddmr", "crmr")
+PARTITION_METHODS = ("h0", "ripser", "dbscan1", "dbscan4", "kmeans")
+
+#: V2 adversarial variants.  All keep the aggregate offered attack rate at
+#: ATTACK_RPS; only the number of bot identities and their jitter law change.
+ATTACK_MODELS = {
+    "default": {"bots": BOTS, "jitter": "default"},
+    "jitter_mimic": {"bots": BOTS, "jitter": "legit"},
+    "low_rate": {"bots": 1000, "jitter": "default"},
+    "joint_mimic": {"bots": 1000, "jitter": "legit"},
+}
+SYNTHETIC_BOT_BASE = 10_000
 
 
 @dataclass
@@ -95,6 +107,11 @@ class ArmRun:
     delivered_window: int
     legit_window: int
     timeline: list[dict[str, object]] = field(default_factory=list)
+    # V2 attack-detection accounting (CRMR only; zero for the other arms).
+    # TPR = attack_flagged / attack_total; FPR = legit_flagged / legit_window.
+    attack_flagged: int = 0
+    attack_total: int = 0
+    legit_flagged: int = 0
 
 
 @dataclass
@@ -108,8 +125,35 @@ class SeedResult:
     h15: dict[str, bool]
 
 
-def flapping_attack(seed: int, windows) -> list[base.Request]:
+def flapping_attack(
+    seed: int, windows, attack_model: str = "default"
+) -> list[base.Request]:
+    model = ATTACK_MODELS[attack_model]
+    if attack_model == "default":
+        # Keep the V1 random stream exactly as frozen: rng.choice below uses
+        # the same draws and the same jitter transform as before.
+        rng = random.Random(seed * 65_537 + 101)
+        requests: list[base.Request] = []
+        for start, end in windows:
+            time_s = start
+            while True:
+                time_s += rng.expovariate(ATTACK_RPS)
+                if time_s >= end:
+                    break
+                requests.append(
+                    base.Request(
+                        time_s=time_s,
+                        consumer=rng.choice(base.bots()),
+                        block=0,
+                        attack=True,
+                        jitter_ms=10.0 + rng.expovariate(1.0 / JITTER_ATTACK_MS),
+                    )
+                )
+        return requests
+
     rng = random.Random(seed * 65_537 + 101)
+    bot_count = int(model["bots"])
+    physical_bots = base.bots()
     requests: list[base.Request] = []
     for start, end in windows:
         time_s = start
@@ -117,19 +161,36 @@ def flapping_attack(seed: int, windows) -> list[base.Request]:
             time_s += rng.expovariate(ATTACK_RPS)
             if time_s >= end:
                 break
+            bot_index = rng.randrange(bot_count)
+            if bot_count == len(physical_bots):
+                consumer = physical_bots[bot_index]
+                source_node = None
+            else:
+                # Many virtual bot flows share the few physical attacker
+                # access nodes.  Per-flow telemetry keys on consumer; the
+                # network distance keys on source_node.
+                consumer = SYNTHETIC_BOT_BASE + bot_index
+                source_node = physical_bots[bot_index % len(physical_bots)]
+            if model["jitter"] == "legit":
+                jitter_ms = rng.expovariate(1.0 / JITTER_LEGIT_MS)
+            else:
+                jitter_ms = 10.0 + rng.expovariate(1.0 / JITTER_ATTACK_MS)
             requests.append(
                 base.Request(
                     time_s=time_s,
-                    consumer=rng.choice(base.bots()),
+                    consumer=consumer,
                     block=0,
                     attack=True,
-                    jitter_ms=10.0 + rng.expovariate(1.0 / JITTER_ATTACK_MS),
+                    jitter_ms=jitter_ms,
+                    source_node=source_node,
                 )
             )
     return requests
 
 
-def generate_requests(seed: int, windows) -> list[base.Request]:
+def generate_requests(
+    seed: int, windows, attack_model: str = "default"
+) -> list[base.Request]:
     """Legitimate Poisson stream plus the botnet bursts, time-ordered."""
     rng = random.Random(seed * 104_729 + 17)
     weights = base.block_weights()
@@ -151,7 +212,7 @@ def generate_requests(seed: int, windows) -> list[base.Request]:
                 jitter_ms=rng.expovariate(1.0 / JITTER_LEGIT_MS),
             )
         )
-    requests.extend(flapping_attack(seed, windows))
+    requests.extend(flapping_attack(seed, windows, attack_model))
     requests.sort(key=lambda request: request.time_s)
     return requests
 
@@ -191,6 +252,10 @@ def simulate(
     requests: list[base.Request],
     instances: list[list[int]],
     cycles,
+    *,
+    crmr_gains: tuple[float, float] | None = None,
+    partitioner: str = "h0",
+    audit: list[dict[str, object]] | None = None,
 ) -> ArmRun:
     rng = random.Random(seed * 811 + STRATEGIES.index(strategy))
     monitor = ddmr.AnomalyMonitor()
@@ -198,7 +263,12 @@ def simulate(
     dimension_controller = (
         ddmr.DimensionController() if strategy == "ddmr" else None
     )
-    phase_controller = crmr.PhaseController() if strategy == "crmr" else None
+    zeta, omega = crmr_gains if crmr_gains is not None else (crmr.ZETA, crmr.OMEGA)
+    phase_controller = (
+        crmr.PhaseController(zeta=zeta, omega=omega)
+        if strategy == "crmr"
+        else None
+    )
     ddmr_router = ddmr.DdmrRouter() if strategy == "ddmr" else None
     crmr_router = crmr.CrmrRouter() if strategy == "crmr" else None
 
@@ -226,6 +296,9 @@ def simulate(
     tv_churn = 0.0
     previous_share = 0.0
     timeline: list[dict[str, object]] = []
+    attack_flagged = 0
+    attack_total = 0
+    legit_flagged = 0
 
     index = 0
     total = len(requests)
@@ -239,10 +312,15 @@ def simulate(
 
         for request in batch:
             primary = instances[request.block][0]
+            source_node = (
+                request.source_node
+                if request.source_node is not None
+                else request.consumer
+            )
             flow = monitor.flow(
                 request.consumer,
                 request.block,
-                network.distance_ms[request.consumer][primary],
+                network.distance_ms[source_node][primary],
             )
             flow.observe(request.time_s, request.jitter_ms)
             block_monitor.observe(request.block, request.time_s)
@@ -269,11 +347,38 @@ def simulate(
                         calls_1d += 1
                     else:
                         phase_manifold = crmr.compute_phase_manifold(
-                            points, phase_controller.theta, phase_controller.radius
+                            points,
+                            phase_controller.theta,
+                            phase_controller.radius,
+                            method=partitioner,
+                            random_state=seed,
                         )
                         cpu_total_ms += phase_manifold.time_ms
                         cpu_4d_ms += phase_manifold.time_ms
                         calls_4d += 1
+                        if audit is not None:
+                            legacy = crmr.compute_phase_manifold(
+                                points,
+                                phase_controller.theta,
+                                phase_controller.radius,
+                                method="ripser",
+                            )
+                            audit.append(
+                                {
+                                    "seed": seed,
+                                    "time_s": round(time_s, 2),
+                                    "theta": round(phase_controller.theta, 6),
+                                    "radius": round(phase_controller.radius, 6),
+                                    "method": partitioner,
+                                    "labels_equal": (
+                                        tuple(phase_manifold.labels)
+                                        == tuple(legacy.labels)
+                                    ),
+                                    "b0_h0": phase_manifold.b0,
+                                    "b0_ripser": legacy.b0,
+                                    "b1_ripser": legacy.b1,
+                                }
+                            )
                     last_manifold_s = time_s
                 last_calm = calm
         elif strategy == "ddmr":
@@ -327,13 +432,18 @@ def simulate(
         for position, request in enumerate(batch):
             row = instances[request.block]
             primary = row[0]
+            source_node = (
+                request.source_node
+                if request.source_node is not None
+                else request.consumer
+            )
             flow = monitor.flow(
                 request.consumer,
                 request.block,
-                network.distance_ms[request.consumer][primary],
+                network.distance_ms[source_node][primary],
             )
             latency_by_node = {
-                node: network.distance_ms[request.consumer][node]
+                node: network.distance_ms[source_node][node]
                 + queue_estimate.get(node, 0.0)
                 for node in row
             }
@@ -358,6 +468,21 @@ def simulate(
                 )
             else:
                 node = primary
+            if (
+                strategy == "crmr"
+                and phase_controller is not None
+                and _in_cycle(request.time_s, cycles) is not None
+            ):
+                flagged = bool(
+                    phase_controller.theta > crmr.CALM_EPS
+                    and phase_manifold is not None
+                    and phase_manifold.is_attack(flow.point())
+                )
+                if request.attack:
+                    attack_total += 1
+                    attack_flagged += int(flagged)
+                else:
+                    legit_flagged += int(flagged)
             choices[position] = node
             counts[node] += 1
 
@@ -368,12 +493,17 @@ def simulate(
 
         for position, request in enumerate(batch):
             node = choices[position]
-            latency = network.distance_ms[request.consumer][node] + queue[node]
+            source_node = (
+                request.source_node
+                if request.source_node is not None
+                else request.consumer
+            )
+            latency = network.distance_ms[source_node][node] + queue[node]
             primary = instances[request.block][0]
             flow = monitor.flow(
                 request.consumer,
                 request.block,
-                network.distance_ms[request.consumer][primary],
+                network.distance_ms[source_node][primary],
             )
             flow.add_latency(request.time_s, latency)
             delivered = rng.random() >= drop[node]
@@ -457,6 +587,9 @@ def simulate(
         delivered_window=delivered_window,
         legit_window=legit_window,
         timeline=timeline,
+        attack_flagged=attack_flagged,
+        attack_total=attack_total,
+        legit_flagged=legit_flagged,
     )
 
 
@@ -466,15 +599,33 @@ def _windows(scenario) -> tuple[tuple[float, float], ...]:
     return tuple(scenario)
 
 
-def run_seed(seed: int = BASE_SEED, scenario="flapping") -> SeedResult:
+def run_seed(
+    seed: int = BASE_SEED,
+    scenario="flapping",
+    *,
+    crmr_gains: tuple[float, float] | None = None,
+    partitioner: str = "h0",
+    attack_model: str = "default",
+    audit: list[dict[str, object]] | None = None,
+) -> SeedResult:
     windows = _windows(scenario)
     network = PhysicalNetwork(seed=seed)
     placement = ndn_scenario.producer_placement(network)
     instances = base.instance_nodes(network, placement)
-    requests = generate_requests(seed, windows)
+    requests = generate_requests(seed, windows, attack_model)
 
     runs = {
-        strategy: simulate(strategy, seed, network, requests, instances, windows)
+        strategy: simulate(
+            strategy,
+            seed,
+            network,
+            requests,
+            instances,
+            windows,
+            crmr_gains=crmr_gains,
+            partitioner=partitioner,
+            audit=audit if strategy == "crmr" else None,
+        )
         for strategy in STRATEGIES
     }
 

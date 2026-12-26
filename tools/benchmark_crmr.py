@@ -14,12 +14,17 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-"""Run the CRMR experiment (H15): flapping and sustained DDoS regimes.
+"""Run the frozen V1 CRMR experiment (H15): flapping and sustained attacks.
 
 The 30 evaluation seeds are 2030–2059; the pilot seed 2026 is excluded and was
 used only to freeze the thresholds in ``docs/crmr-predictions.md``.  A burst
 duration sweep (1–15 s, 10 seeds each) locates where the rotation stops paying
 for itself.
+
+This entry point intentionally keeps the V1 full Vietoris--Rips path so that
+the submitted confirmatory run remains reproducible.  V2's lightweight H0
+runtime, clustering baselines, Pareto sweep, adversarial tests and packet-level
+validation live in the separate ``benchmark_crmr_*.py`` V2 tools.
 
 Outputs: CSVs and PDF/PNG figures under the output directory.
 """
@@ -79,7 +84,9 @@ def _write_csv(path: Path, rows: Sequence[dict[str, object]]) -> None:
 
 def collect(scenario_name: str) -> list[scenario.SeedResult]:
     return [
-        scenario.run_seed(BASE_SEED + offset, scenario_name)
+        scenario.run_seed(
+            BASE_SEED + offset, scenario_name, partitioner="ripser"
+        )
         for offset in range(SEEDS)
     ]
 
@@ -90,7 +97,7 @@ def collect_sweep() -> list[dict[str, object]]:
         windows = [(30.0, 30.0 + length)]
         for offset in range(SWEEP_SEEDS):
             seed = SWEEP_BASE_SEED + offset
-            result = scenario.run_seed(seed, windows)
+            result = scenario.run_seed(seed, windows, partitioner="ripser")
             for strategy in scenario.STRATEGIES:
                 run = result.runs[strategy]
                 rows.append(

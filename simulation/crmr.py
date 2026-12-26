@@ -31,9 +31,12 @@ Two properties matter and are implemented literally:
 * A rigid rotation of the point cloud would be an isometry and would leave every
   persistence diagram unchanged.  The rotation therefore acts on the *metric
   weights*: for a fixed theta the points are re-weighted,
-  ``x' = [cos(theta) * prefix, R sin(theta) * (latency, jitter, anomaly)]``, and
-  the Vietoris--Rips filtration is computed on the re-weighted cloud.  Each
-  theta is an ordinary real filtration, so `ripser` is the only TDA dependency.
+  ``x' = [cos(theta) * prefix, R sin(theta) * (latency, jitter, anomaly)]``.
+  The V2 runtime reads the connected components of the epsilon-threshold graph
+  with a vectorised union--find.  At one fixed scale this is exactly the H0
+  part of the Vietoris--Rips filtration (the single-linkage partition), but it
+  avoids constructing the full complex.  ``method="ripser"`` retains the V1
+  path for the offline H1 audit and for equivalence checks.
 * The routing is phase-aligned rather than switched: a legitimate flow is sent
   to a healthy replica with probability ``sin^2(theta)``, so the migration is
   spread over the rotation instead of happening in a single tick.
@@ -49,6 +52,8 @@ import time
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import connected_components
 
 from simulation import ddmr
 
@@ -67,7 +72,13 @@ EPS_BASE = ddmr.EPS_MANIFOLD
 
 
 def phase_target(anomaly: float) -> float:
-    """Continuous target phase in ``[0, pi/2]``; no threshold on time."""
+    """Frozen clipped-linear target phase in ``[0, pi/2]``.
+
+    This is the function that generated every V1 result.  The submitted
+    manuscript wrote a logistic sigmoid with steepness ``s``; that equation was
+    not the implemented law and no ``s`` exists in the frozen code.  The V2
+    manuscript corrects the equation rather than inventing a parameter value.
+    """
     fraction = (anomaly - ANOMALY_LO) / (ANOMALY_HI - ANOMALY_LO)
     return PHASE_MAX * min(1.0, max(0.0, fraction))
 
@@ -86,6 +97,10 @@ class PhaseController:
     _last_fraction: float = 0.0
     _last_theta: float = 0.0
     _last_side: int = -1
+    # V2 exploratory gains.  Defaults are the frozen V1 values, so every
+    # existing construction and result is unchanged.
+    zeta: float = ZETA
+    omega: float = OMEGA
 
     def fraction(self) -> float:
         """Phase-aligned share of legitimate traffic: sin^2(theta)."""
@@ -93,7 +108,7 @@ class PhaseController:
 
     def update(self, anomaly: float, dt: float) -> None:
         target = phase_target(anomaly)
-        acceleration = -2.0 * ZETA * OMEGA * self.theta_dot - OMEGA**2 * (
+        acceleration = -2.0 * self.zeta * self.omega * self.theta_dot - self.omega**2 * (
             self.theta - target
         )
         self.theta_dot += acceleration * dt
@@ -130,11 +145,13 @@ class PhaseManifold:
     radius: float
     eps: float
     b0: int
-    b1: int
+    b1: int | None
     centroids: np.ndarray  # re-weighted coordinates
     attack: tuple[bool, ...]
     blocks: tuple[int, ...]
     time_ms: float
+    method: str = "h0"
+    labels: tuple[int, ...] = ()
 
     def transform(self, point: np.ndarray) -> np.ndarray:
         cosine = math.cos(self.theta)
@@ -164,13 +181,10 @@ class PhaseManifold:
         )
 
 
-def compute_phase_manifold(
+def phase_coordinates(
     points: np.ndarray, theta: float, radius: float
-) -> PhaseManifold:
-    """Re-weight the cloud by the phase and run ripser on the real filtration."""
-    if ddmr._ripser is None:  # pragma: no cover
-        raise RuntimeError("ripser is required for CRMR")
-    started = time.perf_counter()
+) -> tuple[np.ndarray, float]:
+    """Return the re-weighted coordinates and the phase-scaled radius."""
     cosine = math.cos(theta)
     sine = radius * math.sin(theta)
     coordinates = np.column_stack(
@@ -182,18 +196,128 @@ def compute_phase_manifold(
         ]
     )
     eps = EPS_BASE * math.sqrt(cosine**2 + 3.0 * sine**2)
+    return coordinates, eps
 
-    result = ddmr._ripser(coordinates, maxdim=1, metric="euclidean")
-    diagrams = result["dgms"]
-    h0 = diagrams[0]
-    b0 = int(np.sum(h0[:, 1] > eps))
-    if diagrams[1].size:
-        h1 = diagrams[1]
-        b1 = int(np.sum((h1[:, 0] <= eps) & (h1[:, 1] > eps)))
+
+def _canonical_labels(raw: np.ndarray | list[int]) -> list[int]:
+    """Renumber labels by first appearance (same order as ddmr._components)."""
+    mapping: dict[int, int] = {}
+    result: list[int] = []
+    for value in raw:
+        key = int(value)
+        if key not in mapping:
+            mapping[key] = len(mapping)
+        result.append(mapping[key])
+    return result
+
+
+def h0_labels(coordinates: np.ndarray, eps: float) -> list[int]:
+    """H0 partition at one fixed scale: connected components of the eps graph.
+
+    A Vietoris--Rips complex has an edge for every pair at distance <= eps, so
+    its H0 is the component partition of that graph.  This is the same
+    single-linkage partition produced by the H0 half of ripser, without the
+    full persistence computation.  Labels are canonicalised by first
+    appearance to match ``ddmr._components`` exactly.
+    """
+    size = len(coordinates)
+    if size == 0:
+        return []
+    deltas = coordinates[:, None, :] - coordinates[None, :, :]
+    squared = np.einsum("ijk,ijk->ij", deltas, deltas)
+    adjacency = squared <= float(eps) ** 2 + 1e-15
+    _, raw = connected_components(csr_matrix(adjacency), directed=False)
+    return _canonical_labels(raw)
+
+
+def partition_labels(
+    coordinates: np.ndarray,
+    eps: float,
+    method: str = "h0",
+    random_state: int = 0,
+) -> list[int]:
+    """Partition a phase-weighted cloud with the selected clustering method.
+
+    ``h0`` is the V2 runtime (exact threshold components).  ``ripser`` keeps
+    the V1 H0+H1 path.  ``dbscan1`` and ``dbscan4`` are scikit-learn DBSCAN
+    with min_samples 1 and 4.  ``kmeans`` uses k equal to the H0 component
+    count (a generous oracle for k-means) and k-means++ restarts.
+    """
+    if method in ("h0", "threshold", "union_find"):
+        return h0_labels(coordinates, eps)
+    if method == "ripser":
+        return ddmr._components(coordinates, eps)
+    if method in ("dbscan1", "dbscan4"):
+        from sklearn.cluster import DBSCAN
+
+        min_samples = 1 if method == "dbscan1" else 4
+        raw = DBSCAN(eps=float(eps), min_samples=min_samples).fit_predict(coordinates)
+        raw = [int(value) for value in raw]
+        # DBSCAN's label -1 means noise.  A router still needs a routing
+        # decision for a noise point, so noise becomes singleton components.
+        if -1 in raw:
+            next_label = max(raw) + 1
+            for index, value in enumerate(raw):
+                if value == -1:
+                    raw[index] = next_label
+                    next_label += 1
+        return _canonical_labels(raw)
+    if method == "kmeans":
+        from sklearn.cluster import KMeans
+
+        reference = h0_labels(coordinates, eps)
+        k = len(set(reference))
+        if k <= 1:
+            return [0] * len(coordinates)
+        raw = KMeans(
+            n_clusters=k,
+            n_init=10,
+            random_state=int(random_state),
+        ).fit_predict(coordinates)
+        return _canonical_labels(raw)
+    raise ValueError(f"unknown partition method: {method!r}")
+
+
+def compute_phase_manifold(
+    points: np.ndarray,
+    theta: float,
+    radius: float,
+    *,
+    method: str = "h0",
+    random_state: int = 0,
+) -> PhaseManifold:
+    """Re-weight the cloud by the phase and partition it.
+
+    The default V2 path uses only the H0 partition (union--find).  The legacy
+    ``method="ripser"`` path additionally computes the H1 Betti number and is
+    used by the offline topological audit and by the original V1 comparison.
+    """
+    started = time.perf_counter()
+    coordinates, eps = phase_coordinates(points, theta, radius)
+    b1: int | None = None
+    if method == "ripser":
+        if ddmr._ripser is None:  # pragma: no cover
+            raise RuntimeError("ripser is required for the offline H1 audit")
+        result = ddmr._ripser(coordinates, maxdim=1, metric="euclidean")
+        diagrams = result["dgms"]
+        h0 = diagrams[0]
+        b0_ripser = int(np.sum(h0[:, 1] > eps))
+        if diagrams[1].size:
+            h1 = diagrams[1]
+            b1 = int(np.sum((h1[:, 0] <= eps) & (h1[:, 1] > eps)))
+        else:
+            b1 = 0
+        labels = partition_labels(coordinates, eps, "ripser")
+        # ripser's H0 count and the graph components must agree; retain the
+        # diagram count for continuity with V1 (they are equal up to tie
+        # handling at the threshold).
+        b0 = b0_ripser
     else:
-        b1 = 0
+        labels = partition_labels(
+            coordinates, eps, method, random_state=random_state
+        )
+        b0 = len(set(labels))
 
-    labels = ddmr._components(coordinates, eps)
     cluster_count = len(set(labels))
     centroids = []
     attack = []
@@ -216,6 +340,8 @@ def compute_phase_manifold(
         attack=tuple(attack),
         blocks=tuple(blocks),
         time_ms=elapsed_ms,
+        method=method,
+        labels=tuple(labels),
     )
 
 

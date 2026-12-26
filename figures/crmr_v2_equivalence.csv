@@ -1,0 +1,3 @@
+scenario,seeds,phase_active_ticks,legacy_manifold_epochs,labels_equal,labels_mismatch,b0_equal,h1_nonzero_epochs,h1_zero_epochs
+flapping,30,9786,542,542,0,542,0,542
+sustained,30,6914,409,409,0,409,0,409
