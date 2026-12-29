@@ -1,0 +1,2 @@
+seed,scenario,theta,radius,base_points,captured_clouds,selection
+2030,flapping,1.192960165462874,1.3502712035855327,150,18,median theta among captured 150-flow clouds for seed 2030 flapping

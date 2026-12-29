@@ -73,7 +73,11 @@ SURFACE_CLAIMS = {
     "CRMR": (
         "docs/paper-crmr.tex",
         "docs/paper-crmr.pdf",
-        ("84%", "1.00", "0.157", "97.24", "99.68", "0.091", "97.52", "89.18"),
+        (
+            "84%", "1.00", "0.157", "97.24", "99.68", "0.091",
+            "98.95", "96.55", "98.53", "94.66", "0.188", "0.193", "9.29",
+            "2.11", "636", "0.002",
+        ),
     ),
 }
 PLACEHOLDER_PATTERNS = (
@@ -272,6 +276,25 @@ def computed_headline_metrics(root: Path) -> dict[str, float]:
         [r for r in base if r["scenario"] == "sustained" and r["strategy"] == "ema"],
         "cdr_mean",
     )
+    g3base = _rows(root, "results/crmr-goal3/baseline_per_seed.csv")
+
+    def g3mean(scen: str, strategy: str, metric: str) -> float:
+        return _mean(
+            [r for r in g3base if r["scenario"] == scen and r["strategy"] == strategy],
+            metric,
+        )
+
+    period = _rows(root, "results/crmr-goal3/manifold_period_per_seed.csv")
+
+    def period_cdr(value: str) -> float:
+        return _mean(
+            [r for r in period if float(r["manifold_period_s"]) == float(value)],
+            "cdr_mean",
+        )
+
+    scaling_fit = json.loads(
+        (root / "results/crmr-goal3/scaling_fit.json").read_text(encoding="utf-8")
+    )
     return {
         "bio_oef_goodput_pct": oef_gp,
         "bio_static_goodput_pct": static_gp,
@@ -289,6 +312,15 @@ def computed_headline_metrics(root: Path) -> dict[str, float]:
         ) / len(combined),
         "crmr_scalar_ema_sustained_peak": ema_sus_peak,
         "crmr_scalar_ema_sustained_cdr_pct": ema_sus_cdr,
+        "goal3_linear_ramp_sustained_cdr_pct": g3mean("sustained", "linear_ramp", "cdr_mean"),
+        "goal3_linear_ramp_flapping_cdr_pct": g3mean("flapping", "linear_ramp", "cdr_mean"),
+        "goal3_ema_ddmr_sustained_cdr_pct": g3mean("sustained", "ema_ddmr", "cdr_mean"),
+        "goal3_ema_ddmr_flapping_cdr_pct": g3mean("flapping", "ema_ddmr", "cdr_mean"),
+        "goal3_crmr_realized_peak_sustained": g3mean("sustained", "crmr", "max_migrated_flow_fraction"),
+        "goal3_crmr_realized_peak_flapping": g3mean("flapping", "crmr", "max_migrated_flow_fraction"),
+        "goal3_crmr_period01_cdr_pct": period_cdr("0.1"),
+        "goal3_crmr_period2_cdr_pct": period_cdr("2.0"),
+        "goal3_h0_scaling_exponent": float(scaling_fit["fitted_h0_exponent"]),
     }
 
 
@@ -352,8 +384,24 @@ def _headline_checks(root: Path) -> list[Check]:
     need(
         "CRMR discloses the scalar-EMA baseline result",
         crmr,
-        ("0.091", "89.18"),
+        ("0.091", "97.518", "89.176"),
         f"EMA sustained peak {m['crmr_scalar_ema_sustained_peak']:.6f}; sustained CDR {m['crmr_scalar_ema_sustained_cdr_pct']:.4f}",
+    )
+    need(
+        "CRMR Goal-3 simple controls, realized churn and scaling trace to rows",
+        crmr,
+        ("98.95", "96.55", "98.53", "94.66", "0.188", "0.193", "9.29", "2.11", "636"),
+        (
+            f"linear ramp {m['goal3_linear_ramp_sustained_cdr_pct']:.3f}/"
+            f"{m['goal3_linear_ramp_flapping_cdr_pct']:.3f}, "
+            f"EMA {m['goal3_ema_ddmr_sustained_cdr_pct']:.3f}/"
+            f"{m['goal3_ema_ddmr_flapping_cdr_pct']:.3f}, "
+            f"realized peaks {m['goal3_crmr_realized_peak_sustained']:.4f}/"
+            f"{m['goal3_crmr_realized_peak_flapping']:.4f}, "
+            f"period 0.1/2.0 CDR {m['goal3_crmr_period01_cdr_pct']:.3f}/"
+            f"{m['goal3_crmr_period2_cdr_pct']:.3f}, "
+            f"H0 exponent {m['goal3_h0_scaling_exponent']:.3f}"
+        ),
     )
     return checks
 

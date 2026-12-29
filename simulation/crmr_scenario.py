@@ -41,10 +41,12 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from dataclasses import dataclass, field
 
 from simulation import crmr
 from simulation import crmr_damping
+from simulation import crmr_simple
 from simulation import ddmr
 from simulation import ddmr_scenario as base
 from simulation import ndn_scenario
@@ -77,7 +79,9 @@ SEEDS = 30
 BASE_SEED = 2026
 STRATEGIES = ("static", "ddmr", "crmr")
 CONTINUOUS_STRATEGIES = ("crmr", "ema", "hysteresis")
+SIMPLE_STRATEGIES = ("linear_ramp", "ema_ddmr")
 ALL_STRATEGIES = STRATEGIES + ("ema", "hysteresis")
+GOAL3_STRATEGIES = ALL_STRATEGIES + SIMPLE_STRATEGIES
 PARTITION_METHODS = ("h0", "ripser", "dbscan1", "dbscan4", "kmeans")
 
 #: V2 adversarial variants.  All keep the aggregate offered attack rate at
@@ -121,6 +125,13 @@ class ArmRun:
     p50_ms: float = 0.0
     p99_ms: float = 0.0
     p999_ms: float = 0.0
+    # Goal-3 audit fields. All are additive; earlier V1/V2 consumers ignore
+    # them. ``peak_churn`` remains the deterministic theoretical share step.
+    controller_update_ms: float = 0.0
+    max_realized_share_change: float = 0.0
+    max_migrated_flow_fraction: float = 0.0
+    max_egress_flips: int = 0
+    total_egress_flips: int = 0
 
 
 @dataclass
@@ -265,6 +276,7 @@ def simulate(
     crmr_gains: tuple[float, float] | None = None,
     partitioner: str = "h0",
     audit: list[dict[str, object]] | None = None,
+    manifold_period_s: float = MANIFOLD_PERIOD_S,
 ) -> ArmRun:
     strategy_index = {
         "static": 0,
@@ -272,12 +284,16 @@ def simulate(
         "crmr": 2,
         "ema": 3,
         "hysteresis": 4,
+        "linear_ramp": 5,
+        "ema_ddmr": 6,
     }[strategy]
     rng = random.Random(seed * 811 + strategy_index)
     monitor = ddmr.AnomalyMonitor()
     block_monitor = ddmr.BlockMonitor(warmup_s=10.0, window_s=1.0)
     dimension_controller = (
-        ddmr.DimensionController() if strategy == "ddmr" else None
+        ddmr.DimensionController()
+        if strategy == "ddmr" or strategy in SIMPLE_STRATEGIES
+        else None
     )
     zeta, omega = crmr_gains if crmr_gains is not None else (crmr.ZETA, crmr.OMEGA)
     if strategy == "crmr":
@@ -288,6 +304,12 @@ def simulate(
         phase_controller = crmr_damping.HysteresisBackoffController()
     else:
         phase_controller = None
+    if strategy == "linear_ramp":
+        simple_controller = crmr_simple.LinearRampShare()
+    elif strategy == "ema_ddmr":
+        simple_controller = crmr_simple.EmaShare()
+    else:
+        simple_controller = None
     ddmr_router = ddmr.DdmrRouter() if strategy == "ddmr" else None
     crmr_router = crmr.CrmrRouter() if phase_controller is not None else None
 
@@ -299,6 +321,7 @@ def simulate(
     queue_estimate = {node: 0.0 for row in instances for node in row}
 
     cpu_total_ms = 0.0
+    controller_update_ms = 0.0
     cpu_4d_ms = 0.0
     calls_4d = 0
     calls_1d = 0
@@ -320,6 +343,24 @@ def simulate(
     legit_flagged = 0
     legit_offered_tick = 0
     legit_delivered_tick = 0
+    # Realized-route audit. It observes the actual per-request egress choice,
+    # not the controller's intended share. Only legitimate requests in the
+    # attacked block are eligible; the ground-truth flag is used for this
+    # measurement only and never supplied to a controller.
+    eligible_flow_population = {
+        (request.consumer, request.block)
+        for request in requests
+        if not request.attack and request.block == 0
+    }
+    # Boolean means "off the primary"; replica-to-replica switches are not
+    # migrations and must not inflate the flow-flip count.
+    previous_egress = {key: False for key in eligible_flow_population}
+    observed_flow_keys: set[tuple[int, int]] = set()
+    previous_realized_share = 0.0
+    max_realized_share_change = 0.0
+    max_migrated_flow_fraction = 0.0
+    max_egress_flips = 0
+    total_egress_flips = 0
 
     index = 0
     total = len(requests)
@@ -345,6 +386,8 @@ def simulate(
             )
             flow.observe(request.time_s, request.jitter_ms)
             block_monitor.observe(request.block, request.time_s)
+            if not request.attack and request.block == 0:
+                observed_flow_keys.add((request.consumer, request.block))
 
         anomaly = block_monitor.global_anomaly(time_s)
 
@@ -353,10 +396,21 @@ def simulate(
         if dimension_controller is not None:
             dimension, switched = dimension_controller.update(anomaly, time_s)
         if phase_controller is not None:
+            update_started = time.perf_counter_ns()
             phase_controller.update(anomaly, TICK_S)
+            controller_update_ms += (
+                time.perf_counter_ns() - update_started
+            ) / 1_000_000.0
+        elif simple_controller is not None:
+            desired = 1.0 if dimension == ddmr.DIMENSION_SHOCK else 0.0
+            update_started = time.perf_counter_ns()
+            simple_controller.update(desired)
+            controller_update_ms += (
+                time.perf_counter_ns() - update_started
+            ) / 1_000_000.0
 
         # -- manifold epoch ---------------------------------------------------
-        epoch = time_s - last_manifold_s >= MANIFOLD_PERIOD_S
+        epoch = time_s - last_manifold_s >= manifold_period_s
         if strategy in CONTINUOUS_STRATEGIES and phase_controller is not None:
             calm = phase_controller.theta <= crmr.CALM_EPS
             if epoch or calm != last_calm:
@@ -414,6 +468,9 @@ def simulate(
                     else:
                         calls_1d += 1
                     last_manifold_s = time_s
+        elif simple_controller is not None:
+            # No pairwise distance, clustering or manifold work on this path.
+            pass
         else:
             if epoch:
                 points = monitor.active_points(time_s)
@@ -430,6 +487,11 @@ def simulate(
             if phase_controller is not None and phase_controller.theta <= crmr.CALM_EPS:
                 attacked_sticky = False
             attacked = attacked_sticky
+        elif simple_controller is not None:
+            attacked = (
+                simple_controller.fraction() > 0.0
+                or dimension == ddmr.DIMENSION_SHOCK
+            )
         else:
             attacked = manifold is not None and 0 in manifold.attacked_blocks
         if strategy in CONTINUOUS_STRATEGIES and phase_controller is not None:
@@ -438,6 +500,8 @@ def simulate(
                 if attacked and phase_controller.theta > crmr.CALM_EPS
                 else 0.0
             )
+        elif simple_controller is not None:
+            share = simple_controller.fraction()
         elif strategy == "ddmr" and dimension_controller is not None:
             share = 1.0 if (dimension == ddmr.DIMENSION_SHOCK and attacked) else 0.0
         else:
@@ -450,6 +514,7 @@ def simulate(
         # -- route ------------------------------------------------------------
         counts = {node: 0 for row in instances for node in row}
         choices: dict[int, int] = {}
+        tick_eligible_requests = 0
         for position, request in enumerate(batch):
             row = instances[request.block]
             primary = row[0]
@@ -487,8 +552,20 @@ def simulate(
                     latency_by_node,
                     {0} if attacked else set(),
                 )
+            elif simple_controller is not None:
+                node = crmr_simple.choose(
+                    request.consumer,
+                    request.block,
+                    flow.point(),
+                    share,
+                    {0} if attacked else set(),
+                    row,
+                    latency_by_node,
+                )
             else:
                 node = primary
+            if not request.attack and request.block == 0:
+                tick_eligible_requests += 1
             if (
                 strategy in CONTINUOUS_STRATEGIES
                 and phase_controller is not None
@@ -506,6 +583,80 @@ def simulate(
                     legit_flagged += int(flagged)
             choices[position] = node
             counts[node] += 1
+
+        # Realized-egress audit over every legitimate block-0 flow identity
+        # observed so far. This applies the actual routing rule (including its
+        # hash draw and, where relevant, the current stale manifold) and counts
+        # destinations that changed since the previous tick. It is a routing
+        # state audit, not a hardware FIB counter.
+        tick_egress_flips = 0
+        replica_flows = 0
+        for key in observed_flow_keys:
+            consumer, block = key
+            flow = monitor.flows[key]
+            point = flow.point()
+            row = instances[block]
+            latency_by_node = {
+                node: network.distance_ms[consumer][node]
+                + queue_estimate.get(node, 0.0)
+                for node in row
+            }
+            if ddmr_router is not None:
+                node = ddmr_router.choose(
+                    flow, manifold, dimension, row, latency_by_node
+                )
+            elif crmr_router is not None:
+                node = crmr_router.choose(
+                    consumer,
+                    block,
+                    point,
+                    phase_manifold,
+                    phase_controller,  # type: ignore[arg-type]
+                    row,
+                    latency_by_node,
+                    {0} if attacked else set(),
+                )
+            elif simple_controller is not None:
+                node = crmr_simple.choose(
+                    consumer,
+                    block,
+                    point,
+                    share,
+                    {0} if attacked else set(),
+                    row,
+                    latency_by_node,
+                )
+            else:
+                node = row[0]
+            off_primary = node != row[0]
+            previous = previous_egress.get(key, False)
+            if off_primary != previous:
+                tick_egress_flips += 1
+            previous_egress[key] = off_primary
+            if off_primary:
+                replica_flows += 1
+
+        active_eligible_flows = len(observed_flow_keys)
+        migrated_flow_fraction = (
+            tick_egress_flips / active_eligible_flows
+            if active_eligible_flows
+            else 0.0
+        )
+        realized_share = (
+            replica_flows / active_eligible_flows
+            if active_eligible_flows
+            else 0.0
+        )
+        realized_share_change = abs(realized_share - previous_realized_share)
+        previous_realized_share = realized_share
+        max_realized_share_change = max(
+            max_realized_share_change, realized_share_change
+        )
+        max_migrated_flow_fraction = max(
+            max_migrated_flow_fraction, migrated_flow_fraction
+        )
+        max_egress_flips = max(max_egress_flips, tick_egress_flips)
+        total_egress_flips += tick_egress_flips
 
         offered = {node: count / TICK_S for node, count in counts.items()}
         drop = {node: _drop_fraction(rate) for node, rate in offered.items()}
@@ -558,6 +709,11 @@ def simulate(
             fraction = share
             b0 = manifold.b0 if manifold else 0
             b1 = manifold.b1 if manifold else 0
+        elif simple_controller is not None:
+            state = round(share, 6)
+            fraction = round(share, 6)
+            b0 = 0
+            b1 = 0
         else:
             state = ddmr.DIMENSION_CALM
             fraction = 0.0
@@ -571,6 +727,13 @@ def simulate(
                 "state": state,
                 "fraction": fraction,
                 "routed_share": round(share, 6),
+                "theoretical_share_change": round(change, 6),
+                "realized_replica_share": round(realized_share, 6),
+                "realized_share_change": round(realized_share_change, 6),
+                "migrated_flow_fraction": round(migrated_flow_fraction, 6),
+                "egress_flip_count": tick_egress_flips,
+                "observed_legit_flows": active_eligible_flows,
+                "eligible_legit_requests": tick_eligible_requests,
                 "legit_offered_tick": legit_offered_tick,
                 "legit_delivered_tick": legit_delivered_tick,
                 "b0": b0,
@@ -617,6 +780,11 @@ def simulate(
         calls_1d=calls_1d,
         delivered_window=delivered_window,
         legit_window=legit_window,
+        controller_update_ms=controller_update_ms,
+        max_realized_share_change=max_realized_share_change,
+        max_migrated_flow_fraction=max_migrated_flow_fraction,
+        max_egress_flips=max_egress_flips,
+        total_egress_flips=total_egress_flips,
         timeline=timeline,
         attack_flagged=attack_flagged,
         attack_total=attack_total,
@@ -639,6 +807,7 @@ def run_seed(
     attack_model: str = "default",
     audit: list[dict[str, object]] | None = None,
     strategies: tuple[str, ...] = STRATEGIES,
+    manifold_period_s: float = MANIFOLD_PERIOD_S,
 ) -> SeedResult:
     windows = _windows(scenario)
     network = PhysicalNetwork(seed=seed)
@@ -657,6 +826,7 @@ def run_seed(
             crmr_gains=crmr_gains,
             partitioner=partitioner,
             audit=audit if strategy == "crmr" else None,
+            manifold_period_s=manifold_period_s,
         )
         for strategy in strategies
     }

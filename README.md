@@ -70,8 +70,12 @@ external-referee report on both papers, with the disposition of every point, is
   sustained CDR gap, zero-dimensional H₀ isolation rather than H₁ holes, and
   the burst-duration boundary that separates sustained attacks from flapping.
   The post-hoc audit defines the 84 % as a routed-share target change (not a FIB
-  write count) and reports that a scalar EMA baseline has lower peak change
-  (0.091) and higher CDR (97.52 % sustained, 89.18 % flapping) on the same seeds.
+  write count), finds realized flow-migration peaks of 0.188/0.193, and shows
+  that non-manifold linear-ramp and scalar-EMA controls attain 98.95/96.55 %
+  and 98.53/94.66 % CDR against CRMR's 97.24/86.79 % (sustained/flapping) with
+  lower p95 and about 40–69× less modeled control CPU. Recomputing the manifold
+  every tick recovers 9.29 flapping CDR points, while dense H0 scales with
+  exponent 2.11 and takes 636 ms at 5,000 flows.
 - **Paper D — [`Markdown`](docs/paper-common-mode.md) · [`PDF`](docs/paper-common-mode.pdf) · [`short position`](docs/paper-common-mode-short.md) · [`short PDF`](docs/paper-common-mode-short.pdf)**:
   *Stochastic Modeling of Common-Mode Failures in Multi-Tenant Cloud
   Architectures: A Monte-Carlo Break-Even Analysis Anchored in 15 Public
@@ -641,6 +645,19 @@ Persistent homology separates the attack as an **H0 component**; β1 is zero
 throughout, so the isolation is zero-dimensional, not a hole. Four-dimensional
 homology costs 3.31 J against 14.08 J of prevented-loss energy (break-even
 4.7 mJ per prevented request).
+
+**Goal-3 post-hoc audit (does not change the frozen V1 verdict):**
+non-manifold anomaly-only controls with the same theoretical 0.157 peak —
+a linear ramp and a scalar EMA — reach 98.95/96.55 % and 98.53/94.66 % CDR
+(sustained/flapping) versus CRMR's 97.24/86.79 %, with lower p95 and modeled
+CPU energy near 0.002 J/run versus 0.11–0.14 J. The reported peak is a
+theoretical share change; realized primary-to-replica flow migrations peak at
+0.188/0.193 and vary by seed. Recomputing the phase manifold every tick lifts
+flapping CDR from 86.79 to 96.08 % (+9.29 points), leaving the linear ramp
+0.47 points ahead. Dense H0 pairwise work scales with fitted exponent 2.11
+(636 ms at 5,000 flows versus 0.023 ms for an O(N) per-flow threshold).
+See [`results/crmr-goal3/report.md`](results/crmr-goal3/report.md) and
+[`results/crmr-goal3/scaling_report.md`](results/crmr-goal3/scaling_report.md).
 
 **V2 (post-hoc, exploratory; the V1 verdict and default are unchanged):**
 the fixed-scale H0 partition is single linkage, and across all 951 phase-active

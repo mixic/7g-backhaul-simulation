@@ -1,0 +1,23 @@
+{
+  "fitted_h0_exponent": 2.107698389448588,
+  "fitted_per_flow_exponent": 0.6289789985895542,
+  "fitted_h0": {
+    "slope_loglog": 2.107698389448588,
+    "intercept": -11.501990108496532
+  },
+  "fitted_per_flow": {
+    "slope_loglog": 0.6289789985895542,
+    "intercept": -8.994757511766394
+  },
+  "tested_flow_range": [
+    150,
+    500,
+    1500,
+    5000
+  ],
+  "per_flow_cheaper_at_every_tested_n": true,
+  "ratio_h0_to_per_flow_at_150": 135.06077484455275,
+  "extrapolated_break_even_n_from_150_coefficients": 1.110611131711938,
+  "break_even_note": "Extrapolated crossover is below the smallest measured N; per-flow O(N) is cheaper at every measured flow count. Treat the extrapolation as order-of-magnitude.",
+  "accounting": "wall-clock CPU time x stipulated 15 W; not hardware power measurement"
+}
