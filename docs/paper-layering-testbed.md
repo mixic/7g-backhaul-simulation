@@ -3,13 +3,13 @@
 **Milan Nikolic** · Independent Researcher · <m_nikolic@yahoo.com>
 
 **Comments:** 17 tables, 7 figures. Part of a three-paper series on topological
-routing (arXiv:XXXX.XXXXX), protocol layering (this paper), and bio-inspired
-control limits (arXiv:YYYY.YYYYY).
+routing, protocol layering (this paper), and bio-inspired
+control limits.
 **Primary:** cs.NI · **Cross-list:** cs.CR.
 
 **Series note.** This paper is part of a three-paper series. The companion papers
-are *Complex-Rotation Manifold Routing* (arXiv:XXXX.XXXXX) and *Why Fair-Queueing
-Beats the Fick Principle* (arXiv:YYYY.YYYYY). The identifiers are placeholders
+are *Complex-Rotation Manifold Routing* and *Why Fair-Queueing
+Beats the Fick Principle*. The identifiers are placeholders
 until the companion papers are posted.
 
 **Status.** Focused measurement paper. Predictions were written down and locked in
