@@ -3,13 +3,13 @@
 **Milan Nikolic** · Independent Researcher · <m_nikolic@yahoo.com>
 
 **Comments:** 10 tables, 7 figures. Part of a three-paper series on topological
-routing (arXiv:XXXX.XXXXX), protocol layering (arXiv:ZZZZ.ZZZZZ), and
+routing, protocol layering, and
 bio-inspired control limits (this paper).
 **Primary:** cs.NI · **Cross-list:** cs.PF.
 
 **Series note.** This paper is part of a three-paper series. The companion papers
-are *Complex-Rotation Manifold Routing* (arXiv:XXXX.XXXXX) and *When Do Protocol
-Layers Commute?* (arXiv:ZZZZ.ZZZZZ). The identifiers are placeholders until the
+are *Complex-Rotation Manifold Routing* and *When Do Protocol
+Layers Commute?*. The identifiers are placeholders until the
 companion papers are posted.
 
 **Status:** focused negative-result paper. The layering testbed of the companion
