@@ -12,3 +12,6 @@ scikit-learn>=1.4.0
 hypothesis>=6.0.0
 
 cryptography>=41.0.0
+
+# Release gate: extract rendered PDF text and compare the rendered surfaces.
+pypdf>=5.0.0

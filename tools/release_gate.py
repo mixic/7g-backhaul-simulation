@@ -37,6 +37,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import unicodedata
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
@@ -51,6 +52,30 @@ PUBLIC = (
     "docs/PUBLIC-SUMMARY-0.3.0.md",
 )
 TARGETS = PAPERS + PUBLIC
+# Headline values that must survive on the rendered PDF, the source, and the
+# outward-facing release copy. These are deliberately numeric literals rather
+# than paraphrases: a stale or differently rounded PDF cannot pass silently.
+SURFACE_CLAIMS = {
+    "bio-control": (
+        "docs/paper-bio-control-limits.md",
+        "docs/paper-bio-control-limits.pdf",
+        (
+            "84.65", "86.48", "0.527", "48.2", "0.2 mJ", "0.19 J",
+            "1.83", "0.891", "4.02", "7.68", "6.69", "0.476",
+            "175.1", "10.5",
+        ),
+    ),
+    "layering": (
+        "docs/paper-layering-testbed.md",
+        "docs/paper-layering-testbed.pdf",
+        ("34 of 36", "0.0833", "0.0542", "P5", "P16d", "6.8.0-155-generic"),
+    ),
+    "CRMR": (
+        "docs/paper-crmr.tex",
+        "docs/paper-crmr.pdf",
+        ("84%", "1.00", "0.157", "97.24", "99.68", "0.091", "97.52", "89.18"),
+    ),
+}
 PLACEHOLDER_PATTERNS = (
     (r"arXiv\s*:\s*XXXX\.XXXXX", "unresolved arXiv placeholder"),
     (r"\bTBD\b", "TBD placeholder"),
@@ -72,6 +97,63 @@ class Check:
 
 def _read(root: Path, rel: str) -> str:
     return (root / rel).read_text(encoding="utf-8")
+
+
+def _normalise_surface(text: str) -> str:
+    """Normalise extraction/TeX differences without changing any number."""
+    text = unicodedata.normalize("NFKC", text).replace("\\%", "%")
+    text = text.replace("\\,", " ").replace("~", " ")
+    text = re.sub(r"\s*%\s*", "%", text)
+    return re.sub(r"\s+", " ", text)
+
+
+def _pdf_text(path: Path) -> str:
+    try:
+        from pypdf import PdfReader  # type: ignore
+    except ImportError as exc:  # pragma: no cover - depends on the release env
+        raise RuntimeError("pypdf is required: pip install -r requirements.txt") from exc
+    reader = PdfReader(str(path))
+    return " ".join((page.extract_text() or "") for page in reader.pages)
+
+
+def _surface_claim_checks(root: Path) -> list[Check]:
+    """Require the same headline literal on PDF, source and release copy."""
+    release = _normalise_surface(_read(root, "docs/PUBLIC-SUMMARY-0.3.0.md"))
+    checks: list[Check] = []
+    for paper, (source_rel, pdf_rel, tokens) in SURFACE_CLAIMS.items():
+        try:
+            surfaces = {
+                "source": _normalise_surface(_read(root, source_rel)),
+                "PDF": _normalise_surface(_pdf_text(root / pdf_rel)),
+                "release copy": release,
+            }
+        except Exception as exc:
+            checks.append(
+                Check(
+                    f"{paper} source, PDF and release copy agree",
+                    False,
+                    f"could not verify rendered surface: {exc}",
+                    "surface",
+                )
+            )
+            continue
+        missing = [
+            f"{surface}: {token}"
+            for token in tokens
+            for surface, text in surfaces.items()
+            if token not in text
+        ]
+        checks.append(
+            Check(
+                f"{paper} source, PDF and release copy agree on headline metrics",
+                not missing,
+                f"{len(tokens)} literals present on all three surfaces"
+                if not missing
+                else "missing " + "; ".join(missing),
+                "surface",
+            )
+        )
+    return checks
 
 
 def _rows(root: Path, rel: str) -> list[dict[str, str]]:
@@ -365,6 +447,7 @@ def audit(root: Path, ref: str | None = None) -> list[Check]:
     checks.extend(_placeholder_checks(root))
     checks.extend(_latex_checks(root))
     checks.extend(_headline_checks(root))
+    checks.extend(_surface_claim_checks(root))
     checks.extend(_scope_checks(root))
     if ref is None:
         checks.extend(_artifact_git_checks(root))

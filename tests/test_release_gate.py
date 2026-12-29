@@ -33,6 +33,11 @@ class ReleaseGateTests(unittest.TestCase):
             self.assertIn(":2", bad[0].detail)
             self.assertIn("TBD", bad[0].detail)
 
+    def test_rendered_pdfs_sources_and_release_copy_agree(self):
+        checks = gate._surface_claim_checks(gate.ROOT)
+        self.assertEqual(len(checks), 3)
+        self.assertTrue(all(c.ok for c in checks), [c.detail for c in checks if not c.ok])
+
 
 if __name__ == "__main__":
     unittest.main()
