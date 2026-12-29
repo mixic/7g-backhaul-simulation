@@ -2,15 +2,16 @@
 
 **Milan Nikolic** · Independent Researcher · <m_nikolic@yahoo.com>
 
-**Comments:** 17 tables, 7 figures. Part of a three-paper series on topological
+**Comments:** 18 tables, 7 figures. Part of a three-paper series on topological
 routing, protocol layering (this paper), and bio-inspired
 control limits.
 **Primary:** cs.NI · **Cross-list:** cs.CR.
 
 **Series note.** This paper is part of a three-paper series. The companion papers
 are *Complex-Rotation Manifold Routing* and *Why Fair-Queueing
-Beats the Fick Principle*. The identifiers are placeholders
-until the companion papers are posted.
+Beats the Fick Principle*. Both companion manuscripts and their generated
+results are included in the same release tree; this paper does not cite an
+unposted identifier as evidence.
 
 **Status.** Focused measurement paper. Predictions were written down and locked in
 four batches, each before the harness that could test it existed; §4.2 dates them
@@ -37,11 +38,13 @@ real-stack rounds) plus a six-case replay-window follow-up. Together they expand
 into 36 scored predictions about compression, encryption, fragmentation,
 tunnelling and header rewriting. The predictions run in an executable Python
 model, a SimPy event-driven simulator, and Linux network namespaces, across four
-rounds, each frozen before the harness that tested it existed. All kernel evidence
-comes from one WSL2 kernel series, veth links and one nftables implementation; the
-frozen two-kernel replication clause is unmet, and the paper does not claim that
-the rule transfers to another kernel series, another NAT implementation or a
-physical NIC.
+rounds, each frozen before the harness that tested it existed. The original
+kernel evidence came from one WSL2 kernel series, veth links and nftables. A
+post-hoc, second-kernel replication on native Ubuntu 24.04 / Linux
+**6.8.0-155-generic** repeats the frozen kernel protocols and leaves every
+verdict unchanged, including the P5 and P16d refutations and the two Brier
+scores. The two-kernel clause is therefore met for the veth/nftables stacks
+tested here; this is still not a physical-NIC or multi-NAT study.
 
 Of seven initial predictions, six are confirmed and P5 is refuted at the Linux
 fidelity; the real-stack round confirms five further predictions; a deliberately
@@ -63,10 +66,13 @@ injected faults — in the data and in the prose — each make that check fail. 
 the refutations are reported, not removed: P5 (12.35 pp at Linux against
 19.76 pp predicted) and P16d (673–717 of 2000 delivered at window 256).
 
-All kernel evidence comes from one WSL2 kernel series, veth links and one nftables
-NAT; the frozen two-kernel replication clause is **unmet**, and security is not
-evaluated. The predictions, the harness and the per-run records are what a reader
-needs to repeat the study, and §4.8 says exactly what each contains.
+The initial kernel evidence came from one WSL2 kernel series, veth links and one
+nftables NAT; a separate native Linux 6.8 replication is reported in §5.10.
+Compatibility addenda are recorded there: one standard-linux namespace sysctl
+and one iproute2 option needed a native-kernel adjustment without any change to
+predictions or gates. Security is not evaluated. The predictions, harness and
+per-run records are what a reader needs to repeat the study, and §4.8 says what
+each contains.
 
 ## 1. Introduction
 
@@ -142,7 +148,8 @@ rule generalises to arbitrary middleboxes, kernels or stacks. We do not evaluate
 cryptographic security. AH failing under NAT, the RFC 6040 decapsulation drop
 rule and the ESP/NAT limitation are documented behaviours: confirming them
 validates the method and the harness, not a discovery. P13 and P14 are executable
-conformance checks on one kernel, not new field classes or new NAT requirements.
+conformance checks on the tested kernels, not new field classes or new NAT
+requirements.
 The informative results are the cases where the specification leaves behaviour to
 the implementation (P10, P12, P16) and the per-decapsulator differences that the
 RFCs do not settle, together with the measured first-come-first-served conntrack
@@ -254,10 +261,12 @@ predictions and then tests the same ordering rules at model, simulator and kerne
 fidelity; that is the gap this paper fills.
 
 The claim is bounded, and the bound is part of the claim. The three fidelities are
-one Python model, one SimPy model and one kernel; the first two were written by the
+a Python model, a SimPy model and Linux-kernel evidence; the first two were written by the
 same author from the same specification as the predictions, so they are a
-consistency check rather than an independent replication (§6.2.1), and the kernel
-evidence is one series, one NAT, one encryptor, IPv4 only (§6.2.3, §6.3). When the
+consistency check rather than an independent replication (§6.2.1), and the
+confirmatory kernel evidence was one series, one NAT, one encryptor, IPv4 only
+(§6.2.3, §6.3); a post-hoc native Linux 6.8 replication covers the same tested
+stacks and reports no verdict change (§5.10). When the
 paper says a prediction is "confirmed at three fidelities" it means three engines
 of which at most one is independent, and the kernel leg is the one that decides. What is
 new is the *method* — a pre-run freeze plus a scored credence — and the table of
@@ -909,10 +918,11 @@ rejected, one at `window − 1` is accepted, in both modes.
 
 What this settles, and what it does not. It settles both caveats: the boundary is
 strict on this kernel, and the round-2 window-256 case was an ESN SA. It does not
-turn P16d into a confirmation — that prediction stays refuted — and it is still
-one kernel, one ESP implementation, one iproute2 version, a single-packet test at
-one alignment rather than a sweep of window sizes, and a controlled harness
-action on packets the harness itself generated, not a replay attack. The round
+turn P16d into a confirmation — that prediction stays refuted. The replication
+in §5.10 adds a second kernel but still uses one ESP implementation per kernel,
+a single-packet test at one alignment rather than a sweep of window sizes, and
+a controlled harness action on packets the harness itself generated, not a
+replay attack. The round
 also refuted nothing, which is itself a limitation: cases that isolate a
 mechanism are not a random sample of kernels.
 
@@ -1067,6 +1077,80 @@ state can decide delivery before any field matters. Figure 7 shows that the inte
 layer's replay window is a state parameter with a sharp boundary, so reordering is a
 loss mechanism that no field-class rule can express on its own.
 
+### 5.10 Native-kernel replication (post-hoc Round 5)
+
+The confirmatory evidence above was collected on WSL2. To test whether its
+kernel-dependent results survive a different series, we repeated the frozen
+kernel protocols in a KVM guest running Ubuntu 24.04.5 LTS with
+Linux **6.8.0-155-generic**, Python 3.12.3, iproute2/tc 6.1.0,
+wireguard-tools 1.0.20210914, nftables 1.0.9 and ethtool 6.7. The WSL2 rows were
+not changed; this is a separate tree under
+`results/native-6.8.0-155-generic/`. It is a replication, not a new prediction
+batch.
+
+**Table 10. Native-kernel replication against the WSL2 evidence.**
+
+| Batch | WSL2 | native Linux 6.8 | Observation keys differing |
+|---|---|---|---:|
+| P1–P7 Linux | 6/7 confirmed; P5 refuted | 6/7 confirmed; P5 refuted | delivery values differ; verdicts identical |
+| P8–P12 real stack | 5/5 predictions, 15/15 cases confirmed | identical | 0 of 4,900 |
+| P13–P16 | 17/18 confirmed; P16d refuted; Brier 0.0833 | identical | 343 of 5,800 |
+| P17 replay boundary | 6/6 confirmed; Brier 0.0542 | identical | 82 of 1,460 |
+
+Every verdict is unchanged: still **34 of 36** predictions confirmed. The
+mechanical comparison is
+[`comparison-round1.md`](../results/native-6.8.0-155-generic/comparison-round1.md),
+[`comparison-round2.md`](../results/native-6.8.0-155-generic/comparison-round2.md)
+and
+[`comparison-round3.md`](../results/native-6.8.0-155-generic/comparison-round3.md).
+The differing keys are observations such as packet counters, capture counts and
+measured reorder depths; a verdict disagreement would have been reported as a
+finding. None occurred. In particular the two refutations are not WSL-only
+artefacts.
+
+**P5 remains a model/real-stack boundary, not a flaky run.** On the native
+kernel the C→F ordering delivers 66.850 % and F→C 53.475 %, a paired difference
+of 13.375 pp (95 % CI ±2.046 pp over 40 paired Linux runs), against 12.35 pp
+(±1.13 pp) on WSL2 and 19.76 pp predicted. The cause is the one identified in
+§5.4: the Linux leg normalises the application payload to `model_payload − 28`
+bytes so that its IP/UDP datagram has the model's payload, so the compressor
+sees headers that the frozen model stipulated away; fragment count and the
+delivery difference move with that accounting. Across kernels P5 remains
+refuted, and the magnitude is similar rather than identical.
+
+**P16d remains the same window-depth error.** The native kernel delivers
+649–732 of 2,000 datagrams at window 256 under the ~2,000-deep 100 ms reorder
+burst, against 673–717 on WSL2; both miss the predicted 100 %. In every native
+run the delivered count equals the strict reference replay filter and the cause
+gate is valid, so this is not a simulator mismatch. A 256-packet ESP
+anti-replay window discards packets whose sequence displacement exceeds the
+window; the frozen prediction assumed a burst shallower than the sender
+actually generated. The native replay-boundary round confirms the strict
+`displacement == window` rejection and `window − 1` acceptance (P17), including
+the effective-mode readback that identifies the 256-packet SA as ESN.
+
+**Compatibility addenda.** Two harness-environment differences were encountered
+and fixed only in the scratch native-kernel checkout; no prediction, tolerance
+or gate was changed.
+
+1. Linux 6.8 does not expose the `net.core.rmem_*` sysctls per network
+   namespace, so the original `ip netns exec … sysctl net.core.rmem_max=…`
+   failed with ENOENT. The two socket-buffer limits were set once in the root
+   namespace instead. This affects receive buffering for deep reorder captures,
+   not a predicted outcome.
+2. iproute2/tc 6.1.0 predates the netem `seed` keyword used by the WSL2 tools.
+   The optional `seed` argument was omitted for the native P1–P7 replay. Its
+   loss RNG is therefore not explicitly seeded; this is why that replay is
+   weaker evidence than the exact P8–P17 matches, and the P5 difference is
+   reported as a range rather than an exact replay. The verdicts still agree.
+
+The harness toggles TX/RX checksum offload and TSO, GSO, GRO and
+scatter-gather off on the veth endpoints and verifies the checksum gate; P13
+exercises ECN propagation. This is still virtual veth networking in a KVM
+guest, not a physical NIC, and it uses nftables on both kernels. The result
+closes the one-WSL2-kernel-series gap in the frozen clause; it does not close
+the independent-implementation, physical-offload, IPv6 or multi-NAT gaps.
+
 ## 6. Discussion and Threats to Validity
 
 ### 6.1 What the rule buys, and where it is incomplete
@@ -1105,12 +1189,14 @@ is exact but the boundary convention is not shared with the model).
 The threat is that agreement at model level is cheap: the model and SimPy were
 written by the same author from the same specification as the predictions, so
 their agreement is a consistency check. The kernel is the only independent
-implementation here, and it is one kernel. The mitigation is structural: the
-kernel result is always the one that decides the verdict, and where the model and
-kernel disagreed (P5) the verdict followed the kernel. The residual threat —
-a model that is wrong in the same way as the prediction, and a kernel that is
-wrong in a way this harness cannot see — is not eliminated by any number of
-fidelities, only by a second kernel.
+implementation here, and the confirmatory run was one kernel. The post-hoc
+native-kernel replication in §5.10 repeats the kernel protocols on a second
+series without changing a verdict. That removes the narrow "one kernel series"
+objection but not the deeper threat: a model wrong in the same way as the
+prediction, a shared harness mistake, or a behaviour specific to both tested
+Linux versions would survive. The mitigation remains structural: the kernel
+result decides the verdict, and where model and kernel disagreed (P5) the verdict
+followed the kernel.
 
 #### 6.2.2 The stipulated 56-byte composite overhead
 
@@ -1133,11 +1219,14 @@ constant. The 56 therefore does not carry the conclusion; the staircase does.
 
 #### 6.2.3 Kernel and toolchain scope
 
-All kernel evidence comes from one WSL2 series (`6.18.54.1` for P1–P7,
-`6.18.58.1` for P8–P17), one iproute2 (6.19.0), one wireguard-tools
-(1.0.20250521), one nftables (1.1.6), and one NAT implementation (nftables
-masquerade). The frozen two-kernel replication clause is **unmet**, and we report
-it as unmet rather than redefining the clause. Consequences:
+The confirmatory kernel evidence came from one WSL2 series (`6.18.54.1` for
+P1–P7, `6.18.58.1` for P8–P17), iproute2 6.19.0, wireguard-tools 1.0.20250521
+and nftables 1.1.6. The post-hoc replication in §5.10 runs the same frozen
+protocols on native Ubuntu 24.04 / Linux `6.8.0-155-generic`, iproute2/tc 6.1.0,
+wireguard-tools 1.0.20210914 and nftables 1.0.9. All verdicts agree. The
+two-kernel clause is **met for these tested veth/nftables stacks**, with the
+compatibility addenda recorded in §5.10. The following implementation-specific
+risks remain:
 
 - P13's per-decapsulator table is the result most likely to move on another kernel,
   because the outer-CE/inner-Not-ECT drop is a decapsulator decision that the RFCs
@@ -1146,15 +1235,16 @@ it as unmet rather than redefining the clause. Consequences:
 - P14's first-come-first-served conntrack behaviour depends on the generic
   conntrack tracker's handling of protocol 50, which is a kernel implementation
   detail and not a standards requirement.
-- P11's use of the raw-offset `pedit` form is forced by iproute2 6.19's rejection
-  of the layered `udp len` field; on another iproute2 the same rewrite would be
-  expressed differently, though the delivered outcome (0 %) should not change
-  because the field is structural.
-- The kernel is a WSL2 build. Its networking stack is standard Linux, but the
-  virtualisation layer is not part of any deployed middlebox, and no physical NIC
-  offload path was exercised: checksum offload was explicitly *disabled* as a gate,
-  which makes the results conservative with respect to offload-induced rewrites
-  rather than representative of them.
+- P11's use of the raw-offset `pedit` form reflects iproute2's rejection of the
+  layered `udp len` field; another iproute2 would express the rewrite
+  differently, although the delivered outcome (0 %) is structural and agrees on
+  both tested versions.
+- The first kernel is a WSL2 build; the replication is a KVM virtual machine.
+  Neither is a deployed middlebox and no physical NIC offload path was exercised.
+  The harness explicitly disabled TX/RX checksum offload plus TSO, GSO, GRO and
+  scatter-gather on the veth ends as a gate, including on the native-kernel run.
+  This makes the result conservative for offload-induced rewrites, not a survey
+  of NIC offload states. ECN propagation is exercised by P13 on both kernels.
 
 #### 6.2.4 Author identity: the predictor wrote the harness
 
@@ -1202,8 +1292,11 @@ attacker cannot mount the same rewrite deliberately.
 The conclusions bound these cases, not "all middleboxes", and not IPv6 (§3.4). The
 field-class rule is stated at a level that should travel — visibility,
 reachability, integrity scope, structure, quantisation, derivation, lookup keys,
-decapsulation coupling are properties any header-processing stack has — but every
-*number* in §5 is a measurement on one kernel, one NAT and one encryptor. A
+decapsulation coupling are properties any header-processing stack has — but the
+confirmatory *numbers* in §5 are measurements on one kernel, one NAT and one
+encryptor. The native Linux 6.8 replication in §5.10 reproduces the verdicts on
+a second kernel and toolchain; it does not add a second NAT implementation or a
+physical NIC. A
 deployment should re-run P9, P10, P13 and P14 on its own kernel; each of those four
 cases is a minutes-long experiment, and §4.8 gives the procedure.
 
@@ -1238,10 +1331,11 @@ predictions are refuted and stay refuted: P5, because the compressor saw a 28-by
 header the frozen model stipulated away, and P16d, because a 33 kpps burst is
 deeper than the window the prediction assumed. Reporting them costs nothing and
 buys the reader the ability to calibrate the rest: 34 of 36 confirmed, Brier 0.0833
-and 0.0542, on one kernel, with the two-kernel replication clause stated as unmet.
-The next step is the one this study cannot take alone: the same fourteen cases
-on a second kernel, from a different implementer, with the predictions frozen again
-before the run.
+and 0.0542. All verdicts are unchanged on a second native Linux kernel; the
+two-kernel replication clause is met for the tested veth/nftables stacks. What
+remains is a genuinely independent implementation or author, physical-NIC
+offload states, IPv6 and other NAT/encryptor families — not another run of the
+same harness on a third Linux version.
 
 ## 8. References
 
@@ -1491,5 +1585,3 @@ IPIP-inside-WireGuard minus the reverse, and it is never zero.
 | 100 | 4 | 188 | 192 | -4 (predicted -4) | yes |
 | 1000 | 8 | 1084 | 1088 | -4 (predicted -4) | yes |
 | 1008 | 0 | 1100 | 1088 | +12 (predicted +12) | yes |
-
-

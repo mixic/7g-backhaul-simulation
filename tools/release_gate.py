@@ -1,0 +1,445 @@
+# 7g-backhaul-simulation
+# Copyright (C) 2026 MILAN NIKOLIC
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+"""Release provenance gate for the three-paper submission package.
+
+The default command audits the working tree. ``--ref TAG`` exports that Git
+revision into a temporary directory and audits exactly that tree, so a gate
+that passes cannot have read untagged working-tree edits.
+
+The gate returns 0 only when every required textual, numeric and scope check
+passes. Any unresolved placeholder is a BLOCK verdict. It deliberately does
+not decide whether the papers are good enough for a venue; it decides whether
+the release claims are internally traceable.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import math
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+from dataclasses import dataclass, asdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PAPERS = (
+    "docs/paper-bio-control-limits.md",
+    "docs/paper-layering-testbed.md",
+    "docs/paper-crmr.tex",
+)
+PUBLIC = (
+    "README.md",
+    "docs/PUBLIC-SUMMARY-0.3.0.md",
+)
+TARGETS = PAPERS + PUBLIC
+PLACEHOLDER_PATTERNS = (
+    (r"arXiv\s*:\s*XXXX\.XXXXX", "unresolved arXiv placeholder"),
+    (r"\bTBD\b", "TBD placeholder"),
+    (r"\bTODO\b", "TODO placeholder"),
+    (r"\bTKTK\b", "TKTK placeholder"),
+    (r"\bPLACEHOLDER\b", "literal PLACEHOLDER marker"),
+    (r"\[citation needed\]", "missing citation marker"),
+    (r"companion papers? (?:are|is) (?:unposted|not posted)", "unposted-companion claim"),
+)
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool
+    detail: str
+    kind: str = "gate"
+
+
+def _read(root: Path, rel: str) -> str:
+    return (root / rel).read_text(encoding="utf-8")
+
+
+def _rows(root: Path, rel: str) -> list[dict[str, str]]:
+    with (root / rel).open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _mean(rows: list[dict[str, str]], key: str) -> float:
+    return sum(float(r[key]) for r in rows) / len(rows)
+
+
+def _abstract(md: str) -> str:
+    match = re.search(r"^## Abstract\s*\n(.*?)(?=^##\s)", md, re.M | re.S)
+    if not match:
+        raise ValueError("abstract not found")
+    return match.group(1)
+
+
+def _tex_abstract(tex: str) -> str:
+    match = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S)
+    if not match:
+        raise ValueError("TeX abstract not found")
+    return match.group(1)
+
+
+def _placeholder_checks(root: Path) -> list[Check]:
+    checks: list[Check] = []
+    for rel in TARGETS:
+        text = _read(root, rel)
+        found: list[str] = []
+        for pattern, label in PLACEHOLDER_PATTERNS:
+            for match in re.finditer(pattern, text, re.I):
+                line = text.count("\n", 0, match.start()) + 1
+                found.append(f"{rel}:{line} {label}: {match.group(0)!r}")
+        checks.append(
+            Check(
+                f"no unresolved placeholders in {rel}",
+                not found,
+                "; ".join(found) if found else "clean",
+                "placeholder",
+            )
+        )
+    return checks
+
+
+def _latex_checks(root: Path) -> list[Check]:
+    path = root / "docs/paper-crmr.tex"
+    text = path.read_text(encoding="utf-8")
+    # Drop comment lines before parsing cross references.
+    text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("%"))
+    labels = set(re.findall(r"\\label\{([^}]+)\}", text))
+    refs = set(re.findall(r"\\(?:ref|eqref|autoref)\{([^}]+)\}", text))
+    cites: set[str] = set()
+    for group in re.findall(r"\\cite\{([^}]+)\}", text):
+        cites.update(x.strip() for x in group.split(","))
+    bibitems = set(re.findall(r"\\bibitem\{([^}]+)\}", text))
+    missing_refs = sorted(refs - labels)
+    missing_cites = sorted(cites - bibitems)
+    return [
+        Check(
+            "CRMR cross-references resolve",
+            not missing_refs,
+            f"missing labels: {missing_refs}" if missing_refs else f"{len(refs)} refs checked",
+            "crossref",
+        ),
+        Check(
+            "CRMR citations resolve",
+            not missing_cites,
+            f"missing bibitems: {missing_cites}" if missing_cites else f"{len(cites)} cites checked",
+            "crossref",
+        ),
+    ]
+
+
+def computed_headline_metrics(root: Path) -> dict[str, float]:
+    m4 = _rows(root, "results/m4/final_benchmark_raw.csv")
+
+    def arm(name: str) -> list[dict[str, str]]:
+        return [r for r in m4 if r["arm"] == name]
+
+    static_gp = 100.0 * _mean(arm("static_isolation"), "Legitimate_Goodput_CMRO2")
+    oef_gp = 100.0 * _mean(arm("m4_oef"), "Legitimate_Goodput_CMRO2")
+    combined_gp = 100.0 * _mean(arm("m4_combined"), "Legitimate_Goodput_CMRO2")
+    m6e2 = _rows(root, "results/m6/m6_exp2_raw.csv")
+    inference_saved_mj = 1000.0 * _mean(
+        [r for r in m6e2 if r["arm"] == "llm_compiler"], "E_tx_saved_J"
+    )
+    m6e1 = _rows(root, "results/m6/m6_exp1_raw.csv")
+    e_tx_static = _mean(
+        [r for r in m6e1 if r["arm"] == "static_isolation"], "E_tx_J"
+    )
+    raw_mkb = [r for r in m6e1 if r["arm"] == "m4_raw_mkb"]
+    e_tx_mkb = _mean(raw_mkb, "E_tx_J")
+    edits = _mean(raw_mkb, "Churn_Edits")
+    churn_break_even = (e_tx_static - e_tx_mkb) / edits
+    cr = _rows(root, "figures/crmr_per_seed.csv")
+
+    def cr_rows(scenario: str, strategy: str) -> list[dict[str, str]]:
+        return [r for r in cr if r["scenario"] == scenario and r["strategy"] == strategy]
+
+    crmr_sus_cdr = _mean(cr_rows("sustained", "crmr"), "cdr_mean")
+    ddmr_sus_cdr = _mean(cr_rows("sustained", "ddmr"), "cdr_mean")
+    crmr_sus_peak = _mean(cr_rows("sustained", "crmr"), "peak_churn")
+    ddmr_sus_peak = _mean(cr_rows("sustained", "ddmr"), "peak_churn")
+    eq = _rows(root, "results/bio-control-hardening/equivalence.csv")
+    oef_eq = next(r for r in eq if r["contrast"] == "OEF minus static isolation"
+                  and r["margin_role"] == "declared SESOI")
+    hard = _rows(root, "results/bio-control-hardening/dual_actuator_runs.csv")
+    combined = [r for r in hard if r["arm"] == "m4_combined"]
+    base = _rows(root, "results/crmr-hardening/baseline_per_seed.csv")
+    ema_sus_peak = _mean(
+        [r for r in base if r["scenario"] == "sustained" and r["strategy"] == "ema"],
+        "peak_churn",
+    )
+    ema_sus_cdr = _mean(
+        [r for r in base if r["scenario"] == "sustained" and r["strategy"] == "ema"],
+        "cdr_mean",
+    )
+    return {
+        "bio_oef_goodput_pct": oef_gp,
+        "bio_static_goodput_pct": static_gp,
+        "bio_combined_goodput_pct": combined_gp,
+        "bio_break_even_mj": inference_saved_mj,
+        "bio_churn_break_even_j": churn_break_even,
+        "crmr_sustained_cdr_pct": crmr_sus_cdr,
+        "ddmr_sustained_cdr_pct": ddmr_sus_cdr,
+        "crmr_sustained_peak": crmr_sus_peak,
+        "ddmr_sustained_peak": ddmr_sus_peak,
+        "crmr_peak_reduction_pct": 100.0 * (1.0 - crmr_sus_peak / ddmr_sus_peak),
+        "bio_oef_tost_p": float(oef_eq["tost_p"]),
+        "bio_combined_false_positive_edits": sum(
+            float(r["false_positive_edits"]) for r in combined
+        ) / len(combined),
+        "crmr_scalar_ema_sustained_peak": ema_sus_peak,
+        "crmr_scalar_ema_sustained_cdr_pct": ema_sus_cdr,
+    }
+
+
+def _headline_checks(root: Path) -> list[Check]:
+    m = computed_headline_metrics(root)
+    bio = _read(root, "docs/paper-bio-control-limits.md")
+    lay = _read(root, "docs/paper-layering-testbed.md")
+    crmr = _read(root, "docs/paper-crmr.tex")
+    table = _read(root, "docs/paper-tables/tables.md")
+    checks: list[Check] = []
+
+    def need(name: str, haystack: str, needles: tuple[str, ...], detail: str) -> None:
+        missing = [n for n in needles if n not in haystack]
+        checks.append(
+            Check(
+                name,
+                not missing,
+                f"computed {detail}; missing literal(s) {missing}" if missing else f"computed {detail}",
+                "number",
+            )
+        )
+
+    need(
+        "bio goodput and p-value trace to M4 raw rows",
+        bio,
+        ("84.65", "86.48", "p = 0.527", "48.2"),
+        f"OEF {m['bio_oef_goodput_pct']:.4f} %, static {m['bio_static_goodput_pct']:.4f} %, combined {m['bio_combined_goodput_pct']:.4f} %",
+    )
+    need(
+        "bio break-even thresholds trace to M6 raw rows",
+        bio,
+        ("0.2 mJ", "0.19 J"),
+        f"saved {m['bio_break_even_mj']:.6f} mJ; churn break-even {m['bio_churn_break_even_j']:.6f} J/edit (the paper's 0.19 J is a conservative two-decimal bound)",
+    )
+    need(
+        "layering 34 of 36 traces to generated claim table",
+        lay,
+        ("34 of 36",),
+        "docs/paper-tables/tables.md contains '| total | 34 of 36 |'" if "| total | 34 of 36 |" in table else "headline row missing",
+    )
+    checks.append(
+        Check(
+            "layering generated claim table contains 34 of 36",
+            "| total | 34 of 36 |" in table,
+            "headline_counts reduction output present" if "| total | 34 of 36 |" in table else "missing total row",
+            "number",
+        )
+    )
+    need(
+        "CRMR 84 % and 1.00 -> 0.157 trace to per-seed rows",
+        crmr,
+        ("84", "0.157", "97.24", "99.68"),
+        f"sustained peak {m['ddmr_sustained_peak']:.6f} -> {m['crmr_sustained_peak']:.6f}, reduction {m['crmr_peak_reduction_pct']:.3f} %, CDR {m['crmr_sustained_cdr_pct']:.4f} vs {m['ddmr_sustained_cdr_pct']:.4f}",
+    )
+    need(
+        "bio equivalence and mechanism claims trace to hardening rows",
+        bio,
+        ("4.02", "6.69", "0.476", "48.72", "175.1"),
+        f"TOST p {m['bio_oef_tost_p']:.4f}; combined false-positive edits {m['bio_combined_false_positive_edits']:.3f}",
+    )
+    need(
+        "CRMR discloses the scalar-EMA baseline result",
+        crmr,
+        ("0.091", "89.18"),
+        f"EMA sustained peak {m['crmr_scalar_ema_sustained_peak']:.6f}; sustained CDR {m['crmr_scalar_ema_sustained_cdr_pct']:.4f}",
+    )
+    return checks
+
+
+def _scope_checks(root: Path) -> list[Check]:
+    bio = _read(root, "docs/paper-bio-control-limits.md")
+    lay = _read(root, "docs/paper-layering-testbed.md")
+    cr = _read(root, "docs/paper-crmr.tex")
+    public = _read(root, "docs/PUBLIC-SUMMARY-0.3.0.md")
+    b = _abstract(bio)
+    l = _abstract(lay)
+    c = _tex_abstract(cr)
+    checks: list[Check] = []
+
+    def has(name: str, text: str, needles: tuple[str, ...], scope: str) -> None:
+        normalized = " ".join(text.split()).lower()
+        missing = [s for s in needles if " ".join(s.split()).lower() not in normalized]
+        checks.append(
+            Check(name, not missing, f"missing scope token(s) {missing} in {scope}" if missing else "scope intact", "scope")
+        )
+
+    has(
+        "bio abstract is bounded and names simulation",
+        b,
+        ("SimPy", "these controllers", "not a general claim"),
+        "bio abstract",
+    )
+    # This is the actual post-replication state of the paper. Until the native
+    # kernel results are merged, the one-WSL2 limitation is the required claim.
+    results_dir = root / "results" / "native-6.8.0-155-generic"
+    replicated = (results_dir / "round2" / "verdicts.csv").exists()
+    if replicated:
+        has(
+            "layering abstract states the two-kernel scope",
+            l,
+            ("second", "kernel", "6.8.0-155-generic"),
+            "layering abstract",
+        )
+    else:
+        has(
+            "layering abstract keeps the one-kernel caveat",
+            l,
+            ("one WSL2 kernel", "unmet"),
+            "layering abstract",
+        )
+    has(
+        "CRMR abstract keeps its control-plane and model scope",
+        c,
+        ("control-plane smoothness", "not as a CDR maximiser", "SimPy, not ndnSIM"),
+        "CRMR abstract",
+    )
+    has(
+        "public summary keeps simulation-only and kernel scope",
+        public,
+        ("simulation", "second kernel", "production measurement", "negative"),
+        "public summary",
+    )
+    return checks
+
+
+def _artifact_git_checks(root: Path) -> list[Check]:
+    """When running from a Git checkout, every provenance input must be tracked."""
+    required = [
+        "results/m4/final_benchmark_raw.csv",
+        "results/m6/m6_exp1_raw.csv",
+        "results/m6/m6_exp2_raw.csv",
+        "figures/crmr_per_seed.csv",
+        "docs/paper-tables/tables.md",
+    ]
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "--error-unmatch", *required],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        return [Check("provenance inputs tracked", False, str(exc), "git")]
+    return [
+        Check(
+            "provenance inputs are tracked in the audited Git tree",
+            proc.returncode == 0,
+            "tracked" if proc.returncode == 0 else proc.stderr.strip(),
+            "git",
+        )
+    ]
+
+
+def audit(root: Path, ref: str | None = None) -> list[Check]:
+    checks: list[Check] = []
+    checks.extend(_placeholder_checks(root))
+    checks.extend(_latex_checks(root))
+    checks.extend(_headline_checks(root))
+    checks.extend(_scope_checks(root))
+    if ref is None:
+        checks.extend(_artifact_git_checks(root))
+    return checks
+
+
+def _extract_ref(repo: Path, ref: str) -> tuple[tempfile.TemporaryDirectory, Path, str]:
+    commit = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", f"{ref}^{{commit}}"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    archive = subprocess.run(
+        ["git", "-C", str(repo), "archive", "--format=tar", commit],
+        check=True,
+        capture_output=True,
+    ).stdout
+    tmp = tempfile.TemporaryDirectory(prefix="7g-release-gate-")
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        tar.extractall(tmp.name, filter="data")
+    return tmp, Path(tmp.name), commit
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", type=Path, default=ROOT)
+    parser.add_argument("--ref", help="Git rev/tag to export and audit")
+    parser.add_argument("--json-out", type=Path)
+    args = parser.parse_args(argv)
+    if args.ref:
+        tmp, root, commit = _extract_ref(args.repo.resolve(), args.ref)
+        reference = f"{args.ref} -> {commit}"
+    else:
+        tmp = None
+        root = args.repo.resolve()
+        commit = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout.strip()
+        reference = f"working tree at {commit or 'unknown commit'}"
+    checks = audit(root, ref=args.ref)
+    if args.ref:
+        # The extracted tag is still an authoritative Git tree; checking the
+        # source repo's index is unnecessary and would point at the working tree.
+        pass
+    blocked = any(not c.ok for c in checks)
+    verdict = "BLOCK" if blocked else "PASS"
+    print(f"RELEASE GATE: {verdict} ({reference})")
+    for check in checks:
+        print(f"[{'PASS' if check.ok else 'FAIL'}] {check.name}: {check.detail}")
+    metrics = computed_headline_metrics(root) if (root / "results/m4/final_benchmark_raw.csv").exists() else {}
+    if args.json_out:
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        args.json_out.write_text(
+            json.dumps(
+                {
+                    "verdict": verdict,
+                    "reference": reference,
+                    "commit": commit,
+                    "checks": [asdict(c) for c in checks],
+                    "computed": metrics,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    if tmp is not None:
+        tmp.cleanup()
+    return 1 if blocked else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

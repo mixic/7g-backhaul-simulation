@@ -1,0 +1,11 @@
+scenario,strategy,episodes,converged,censored_fraction,p50_s,p95_s,p99_s,completed_only_p50_s,completed_only_p95_s,completed_only_p99_s,unit
+flapping,crmr,150,150,0,0.9,1,1,0.9,1,1,seconds from attack onset; non-reached censored at episode end
+flapping,ddmr,150,150,0,0.1,0.2,1.853,0.1,0.2,1.853,seconds from attack onset; non-reached censored at episode end
+flapping,ema,150,150,0,1.4,1.5,1.6,1.4,1.5,1.6,seconds from attack onset; non-reached censored at episode end
+flapping,hysteresis,150,150,0,0.4,0.555,0.9,0.4,0.555,0.9,seconds from attack onset; non-reached censored at episode end
+flapping,static,150,0,1,3,3,3,nan,nan,nan,seconds from attack onset; non-reached censored at episode end
+sustained,crmr,30,30,0,0.9,0.9,0.971,0.9,0.9,0.971,seconds from attack onset; non-reached censored at episode end
+sustained,ddmr,30,30,0,0.1,0.2,0.2,0.1,0.2,0.2,seconds from attack onset; non-reached censored at episode end
+sustained,ema,30,30,0,1.5,1.6,1.6,1.5,1.6,1.6,seconds from attack onset; non-reached censored at episode end
+sustained,hysteresis,30,30,0,0.4,0.5,0.5,0.4,0.5,0.5,seconds from attack onset; non-reached censored at episode end
+sustained,static,30,0,1,15,15,15,nan,nan,nan,seconds from attack onset; non-reached censored at episode end

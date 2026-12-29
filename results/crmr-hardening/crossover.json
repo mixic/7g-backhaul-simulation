@@ -1,0 +1,96 @@
+{
+  "caveat": "The -3 dB value is the linearised small-signal tracking bandwidth of the phase law for a sinusoidal target, not an end-to-end CDR guarantee. The empirical crossover is the sign change of CRMR minus the best other arm.",
+  "crossovers": [],
+  "linearised_minus3db_hz": 0.30729362008637673,
+  "linearised_minus3db_period_s": 3.2542166014345217,
+  "points": [
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 99.6768549,
+      "crmr_cdr": 97.2416317,
+      "crmr_minus_best": -2.435223199999996,
+      "frequency_hz": 0.03333333333333333,
+      "period_s": 30.0
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 99.1687365,
+      "crmr_cdr": 94.6610657,
+      "crmr_minus_best": -4.5076708,
+      "frequency_hz": 0.06666666666666667,
+      "period_s": 15.0
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 98.8616871,
+      "crmr_cdr": 92.1449498,
+      "crmr_minus_best": -6.716737299999991,
+      "frequency_hz": 0.1,
+      "period_s": 10.0
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 97.9795127,
+      "crmr_cdr": 86.7886409,
+      "crmr_minus_best": -11.190871799999996,
+      "frequency_hz": 0.16666666666666666,
+      "period_s": 6.0
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 98.0616459,
+      "crmr_cdr": 88.9130841,
+      "crmr_minus_best": -9.148561799999996,
+      "frequency_hz": 0.2,
+      "period_s": 5.0
+    },
+    {
+      "best_non_crmr_arm": "hysteresis",
+      "best_non_crmr_cdr": 97.8987462,
+      "crmr_cdr": 91.1989609,
+      "crmr_minus_best": -6.699785300000002,
+      "frequency_hz": 0.3333333333333333,
+      "period_s": 3.0
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 99.6817722,
+      "crmr_cdr": 89.6484417,
+      "crmr_minus_best": -10.033330499999991,
+      "frequency_hz": 0.5,
+      "period_s": 2.0
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 99.6639357,
+      "crmr_cdr": 95.2220348,
+      "crmr_minus_best": -4.441900899999993,
+      "frequency_hz": 0.6666666666666666,
+      "period_s": 1.5
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 99.6950821,
+      "crmr_cdr": 94.0263853,
+      "crmr_minus_best": -5.668696799999992,
+      "frequency_hz": 1.0,
+      "period_s": 1.0
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 99.7097949,
+      "crmr_cdr": 96.5754042,
+      "crmr_minus_best": -3.1343907000000115,
+      "frequency_hz": 1.3333333333333333,
+      "period_s": 0.75
+    },
+    {
+      "best_non_crmr_arm": "ddmr",
+      "best_non_crmr_cdr": 99.7441251,
+      "crmr_cdr": 96.7543253,
+      "crmr_minus_best": -2.9897998,
+      "frequency_hz": 2.0,
+      "period_s": 0.5
+    }
+  ]
+}

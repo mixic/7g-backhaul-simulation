@@ -44,6 +44,7 @@ import random
 from dataclasses import dataclass, field
 
 from simulation import crmr
+from simulation import crmr_damping
 from simulation import ddmr
 from simulation import ddmr_scenario as base
 from simulation import ndn_scenario
@@ -75,6 +76,8 @@ ENERGY_PER_LOST_REQUEST_J = 0.02
 SEEDS = 30
 BASE_SEED = 2026
 STRATEGIES = ("static", "ddmr", "crmr")
+CONTINUOUS_STRATEGIES = ("crmr", "ema", "hysteresis")
+ALL_STRATEGIES = STRATEGIES + ("ema", "hysteresis")
 PARTITION_METHODS = ("h0", "ripser", "dbscan1", "dbscan4", "kmeans")
 
 #: V2 adversarial variants.  All keep the aggregate offered attack rate at
@@ -112,6 +115,12 @@ class ArmRun:
     attack_flagged: int = 0
     attack_total: int = 0
     legit_flagged: int = 0
+    # Post-hoc tail-latency audit. Existing p95 and every V1/V2 result are
+    # unchanged; these additional fields expose the tail that the fluid model
+    # already had in window_latencies.
+    p50_ms: float = 0.0
+    p99_ms: float = 0.0
+    p999_ms: float = 0.0
 
 
 @dataclass
@@ -257,20 +266,30 @@ def simulate(
     partitioner: str = "h0",
     audit: list[dict[str, object]] | None = None,
 ) -> ArmRun:
-    rng = random.Random(seed * 811 + STRATEGIES.index(strategy))
+    strategy_index = {
+        "static": 0,
+        "ddmr": 1,
+        "crmr": 2,
+        "ema": 3,
+        "hysteresis": 4,
+    }[strategy]
+    rng = random.Random(seed * 811 + strategy_index)
     monitor = ddmr.AnomalyMonitor()
     block_monitor = ddmr.BlockMonitor(warmup_s=10.0, window_s=1.0)
     dimension_controller = (
         ddmr.DimensionController() if strategy == "ddmr" else None
     )
     zeta, omega = crmr_gains if crmr_gains is not None else (crmr.ZETA, crmr.OMEGA)
-    phase_controller = (
-        crmr.PhaseController(zeta=zeta, omega=omega)
-        if strategy == "crmr"
-        else None
-    )
+    if strategy == "crmr":
+        phase_controller = crmr.PhaseController(zeta=zeta, omega=omega)
+    elif strategy == "ema":
+        phase_controller = crmr_damping.ScalarEmaController()
+    elif strategy == "hysteresis":
+        phase_controller = crmr_damping.HysteresisBackoffController()
+    else:
+        phase_controller = None
     ddmr_router = ddmr.DdmrRouter() if strategy == "ddmr" else None
-    crmr_router = crmr.CrmrRouter() if strategy == "crmr" else None
+    crmr_router = crmr.CrmrRouter() if phase_controller is not None else None
 
     manifold: ddmr.Manifold | None = None
     phase_manifold: crmr.PhaseManifold | None = None
@@ -299,6 +318,8 @@ def simulate(
     attack_flagged = 0
     attack_total = 0
     legit_flagged = 0
+    legit_offered_tick = 0
+    legit_delivered_tick = 0
 
     index = 0
     total = len(requests)
@@ -336,7 +357,7 @@ def simulate(
 
         # -- manifold epoch ---------------------------------------------------
         epoch = time_s - last_manifold_s >= MANIFOLD_PERIOD_S
-        if strategy == "crmr" and phase_controller is not None:
+        if strategy in CONTINUOUS_STRATEGIES and phase_controller is not None:
             calm = phase_controller.theta <= crmr.CALM_EPS
             if epoch or calm != last_calm:
                 points = monitor.active_points(time_s)
@@ -403,7 +424,7 @@ def simulate(
                     last_manifold_s = time_s
 
         # -- routing share (theoretical, for churn accounting) ----------------
-        if strategy == "crmr":
+        if strategy in CONTINUOUS_STRATEGIES:
             if block_monitor.anomaly(0, time_s) > 0.3:
                 attacked_sticky = True
             if phase_controller is not None and phase_controller.theta <= crmr.CALM_EPS:
@@ -411,7 +432,7 @@ def simulate(
             attacked = attacked_sticky
         else:
             attacked = manifold is not None and 0 in manifold.attacked_blocks
-        if strategy == "crmr" and phase_controller is not None:
+        if strategy in CONTINUOUS_STRATEGIES and phase_controller is not None:
             share = (
                 phase_controller.fraction()
                 if attacked and phase_controller.theta > crmr.CALM_EPS
@@ -469,7 +490,7 @@ def simulate(
             else:
                 node = primary
             if (
-                strategy == "crmr"
+                strategy in CONTINUOUS_STRATEGIES
                 and phase_controller is not None
                 and _in_cycle(request.time_s, cycles) is not None
             ):
@@ -509,8 +530,10 @@ def simulate(
             delivered = rng.random() >= drop[node]
             if request.attack:
                 continue
+            legit_offered_tick += 1
             legit_overall += 1
             if delivered:
+                legit_delivered_tick += 1
                 delivered_overall += 1
             cycle = _in_cycle(request.time_s, cycles)
             if cycle is not None:
@@ -525,7 +548,7 @@ def simulate(
                     if request.block == 0:
                         delivered_block0 += 1
 
-        if strategy == "crmr" and phase_controller is not None:
+        if strategy in CONTINUOUS_STRATEGIES and phase_controller is not None:
             state = round(phase_controller.theta, 4)
             fraction = round(phase_controller.fraction(), 4)
             b0 = phase_manifold.b0 if phase_manifold else (manifold.b0 if manifold else 0)
@@ -547,10 +570,15 @@ def simulate(
                 "anomaly": round(anomaly, 4),
                 "state": state,
                 "fraction": fraction,
+                "routed_share": round(share, 6),
+                "legit_offered_tick": legit_offered_tick,
+                "legit_delivered_tick": legit_delivered_tick,
                 "b0": b0,
                 "b1": b1,
             }
         )
+        legit_offered_tick = 0
+        legit_delivered_tick = 0
         time_s = tick_end
 
     cdr_cycles = [
@@ -577,6 +605,9 @@ def simulate(
         cdr_overall=100.0 * delivered_overall / legit_overall if legit_overall else 0.0,
         cdr_block0=100.0 * delivered_block0 / legit_block0 if legit_block0 else 0.0,
         p95_ms=_percentile(window_latencies, 0.95),
+        p50_ms=_percentile(window_latencies, 0.50),
+        p99_ms=_percentile(window_latencies, 0.99),
+        p999_ms=_percentile(window_latencies, 0.999),
         peak_churn=peak_churn,
         tv_churn=tv_churn,
         switches=switches,
@@ -607,6 +638,7 @@ def run_seed(
     partitioner: str = "h0",
     attack_model: str = "default",
     audit: list[dict[str, object]] | None = None,
+    strategies: tuple[str, ...] = STRATEGIES,
 ) -> SeedResult:
     windows = _windows(scenario)
     network = PhysicalNetwork(seed=seed)
@@ -626,25 +658,30 @@ def run_seed(
             partitioner=partitioner,
             audit=audit if strategy == "crmr" else None,
         )
-        for strategy in STRATEGIES
+        for strategy in strategies
     }
 
-    prevented = runs["crmr"].delivered_window - runs["static"].delivered_window
-    energy_saved = max(0, prevented) * ENERGY_PER_LOST_REQUEST_J
-    energy_cpu = runs["crmr"].cpu_4d_ms / 1000.0 * CPU_WATTS
-    cdr_gap = runs["ddmr"].cdr_mean - runs["crmr"].cdr_mean
-    cdr_gain_static = runs["crmr"].cdr_mean - runs["static"].cdr_mean
-
-    h15 = {
-        "churn": runs["crmr"].peak_churn <= 0.5 * runs["ddmr"].peak_churn,
-        "cdr": cdr_gap <= 5.0 and cdr_gain_static >= 15.0,
-        "variance": (
-            runs["crmr"].cdr_std < runs["ddmr"].cdr_std
-            if len(windows) > 1
-            else True
-        ),
-        "energy": energy_cpu < energy_saved,
-    }
+    if all(name in runs for name in STRATEGIES):
+        prevented = runs["crmr"].delivered_window - runs["static"].delivered_window
+        energy_saved = max(0, prevented) * ENERGY_PER_LOST_REQUEST_J
+        energy_cpu = runs["crmr"].cpu_4d_ms / 1000.0 * CPU_WATTS
+        cdr_gap = runs["ddmr"].cdr_mean - runs["crmr"].cdr_mean
+        cdr_gain_static = runs["crmr"].cdr_mean - runs["static"].cdr_mean
+        h15 = {
+            "churn": runs["crmr"].peak_churn <= 0.5 * runs["ddmr"].peak_churn,
+            "cdr": cdr_gap <= 5.0 and cdr_gain_static >= 15.0,
+            "variance": (
+                runs["crmr"].cdr_std < runs["ddmr"].cdr_std
+                if len(windows) > 1
+                else True
+            ),
+            "energy": energy_cpu < energy_saved,
+        }
+    else:
+        prevented = 0
+        energy_saved = 0.0
+        energy_cpu = 0.0
+        h15 = {}
     return SeedResult(
         seed=seed,
         runs=runs,

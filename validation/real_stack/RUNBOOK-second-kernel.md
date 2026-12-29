@@ -1,11 +1,11 @@
 # Runbook: second-kernel replication (M3)
 
-**Owner: human (H).** The agent cannot run this: the available host is one WSL2
-kernel, uid 1000, with no passwordless root. This runbook is prepared so a human
-with a native Linux VM can execute the frozen round-2 protocol on a second kernel
-and compare it mechanically. Do not fabricate a second-kernel result. If no host
-exists, the status is **NOT RUN** and Paper A's abstract and limits say one
-kernel.
+**Status: executed post-hoc on a native KVM guest.** The records and the two
+compatibility addenda are in
+[`results/native-6.8.0-155-generic/README.md`](../../results/native-6.8.0-155-generic/README.md).
+The instructions below remain the procedure used; the original NOT RUN status
+described the environment before a native guest was provisioned. Do not
+fabricate a second-kernel result; any future run starts a new kernel-id tree.
 
 The frozen protocol is
 [`docs/layering-real-stack-predictions-round2.md`](../../docs/layering-real-stack-predictions-round2.md)

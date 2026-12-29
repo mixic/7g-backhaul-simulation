@@ -1,22 +1,14 @@
-# Second-kernel results: NOT RUN
+# Second-kernel replication: completed
 
-**Status: NOT RUN.** No native Linux host or second kernel is available to the
-agent. The available host is WSL2 kernel
-`6.18.58.1-microsoft-standard-WSL2`, the same kernel as the reported run; it is
-not a replication.
+**Status: MET for the tested veth/nftables stacks.** The runbook in
+[`validation/real_stack/RUNBOOK-second-kernel.md`](../../validation/real_stack/RUNBOOK-second-kernel.md)
+was executed post-hoc on native Ubuntu 24.04.5 LTS in a KVM guest with kernel
+`6.8.0-155-generic`. The records are in
+[`results/native-6.8.0-155-generic/`](../native-6.8.0-155-generic/); every
+verdict agrees with the original WSL2 campaign. P5 and P16d remain refuted and
+the total remains 34 of 36. Two compatibility addenda and the residual
+physical-NIC/multi-NAT limitations are documented there.
 
-The runbook is
-[`validation/real_stack/RUNBOOK-second-kernel.md`](../../validation/real_stack/RUNBOOK-second-kernel.md).
-A human with a native Linux VM should create:
-
-```text
-results/<kernel-id>/
-  environment.txt
-  round1/{observations.csv,verdicts.csv,summary.md,environment.txt,errors.txt}
-  round2/{observations.csv,verdicts.csv,calibration.md,summary.md,environment.txt,errors.txt}
-  comparison.md
-  comparison-round1.md
-```
-
-Do not add fabricated data here. If the run is not performed, Paper A keeps the
-one-kernel shortfall in its abstract and limits.
+This directory had previously recorded **NOT RUN** when no native kernel was
+available. It is kept as a pointer so the earlier status is not silently
+overwritten in release history.

@@ -31,9 +31,14 @@ __all__ = ["OefController", "OefSurgicalController", "MkbController",
 
 
 def make_homeostasis_controller(cfg, sim):
-    from .config import DUAL_BAND, LPF_ONLY, MKB, MKB_EWMA, MKB_NO_OEF, OEF
+    from .config import (DUAL_BAND, LPF_ONLY, MKB, MKB_EWMA, MKB_NO_OEF, OEF,
+                         OEF_DROP, OEF_QUEUE)
 
     if cfg.controller == OEF:
+        return OefController(cfg, sim)
+    if cfg.controller == OEF_DROP:
+        return OefController(cfg, sim)
+    if cfg.controller == OEF_QUEUE:
         return OefController(cfg, sim)
     if cfg.controller == MKB:
         return MkbController(cfg, sim, oef_on=True)

@@ -9,8 +9,9 @@ bio-inspired control limits (this paper).
 
 **Series note.** This paper is part of a three-paper series. The companion papers
 are *Complex-Rotation Manifold Routing* and *When Do Protocol
-Layers Commute?*. The identifiers are placeholders until the
-companion papers are posted.
+Layers Commute?*. Both companion manuscripts and their generated results are
+included in the same release tree; this paper does not cite an unposted
+identifier as evidence.
 
 **Status:** focused negative-result paper. The layering testbed of the companion
 paper is cited here only as a methodological influence. The paper is
@@ -37,7 +38,18 @@ shockwave: the extraction-fraction (OEF) controller reaches 84.65 % legitimate
 goodput against 86.48 % (paired p = 0.527); the four-dimensional kinematic trigger
 shaves 218.4 against 222.0 units/s of peak burst speed without significance
 (p = 0.891); the smoothed-trigger arm issues more edits than the raw trigger
-(7.5 % more in the energy audit, 13 % more in its own campaign). Running the two biological actuators together cuts goodput to 48.2 %. The
+(7.5 % more in the energy audit, 13 % more in its own campaign). A post-hoc
+equivalence analysis bounds, but does not equate, the two nulls: the OEF–static
+difference has a 95 % paired interval of −7.68 to +4.02 percentage points, so an
+OEF advantage above 4.02 points is ruled out but equivalence at ±2 points fails
+(TOST p = 0.476; the smallest passing margin is 6.69 points). The burst-speed
+difference has a 95 % interval of −57.9 to +50.6 units/s; equivalence at a
+declared ±10 % margin fails and is reached only at a loose 48.7 units/s margin.
+Running the two biological actuators together cuts goodput to 48.2 %; a
+30-seed instrumented replay traces this to closed-loop self-triggering, with
+175.1 ± 10.5 edits before the attack in the combined arm versus zero in either
+component alone. A queue-occupancy trigger and low-rate continuous and pulsed
+attacks do not reverse the ordering. The
 one arm that does beat static isolation — a mocked LLM stack compiler that cuts
 wire bytes by 42 % — returns $3.3\times10^{-6}$ on energy (60 J inference against
 $2.0\times10^{-4}$ J of transmission savings).
@@ -644,6 +656,27 @@ controller reaches 84.65 % against the baseline's 86.48 %; the paired difference
 4-D trigger is lower at 80.83 %, and running both actuators together collapses
 goodput to 48.23 %. Figure 7(b) draws the same column of numbers.
 
+#### 5.1.1 The nulls have equivalence bounds, not an equivalence verdict
+
+The original tests asked whether an arm differed from static isolation; a
+non-significant paired t-test does not answer the different question of whether
+it is practically the same. A post-hoc paired analysis of the same 30 seeds
+therefore reports both a 95 % interval and two one-sided tests (TOST). For OEF
+minus static isolation the mean difference is −1.83 pp, with a 95 % interval of
+[−7.68, +4.02] pp. The data rule out an OEF advantage larger than 4.02 pp, but
+TOST at our declared ±2 pp smallest effect of interest fails (p = 0.476): the
+90 % interval is [−6.69, +3.03] pp, so equivalence is certified only after
+relaxing the margin to 6.69 pp. At ±5 pp it still fails; at ±10 pp it passes
+(p = 0.0039). The second null is wider still: MKB minus the 1-D limiter on peak
+burst speed is −3.66 units/s with a 95 % interval of [−57.89, +50.57] units/s.
+TOST at a declared ±10 % margin (22.20 units/s) fails (p = 0.245); it passes
+only at a margin of 48.72 units/s, about 22 % of the 1-D mean. Thus the paper
+does not claim that either controller is operationally equivalent to its
+baseline. It claims the narrower and fully supported statement: these data do
+not establish the claimed advantage, and they bound how large an undetected
+advantage could be. The complete generated table is
+[`results/bio-control-hardening/report.md`](../results/bio-control-hardening/report.md).
+
 **Table 5. Legitimate goodput over the shock window, 30 paired seeds (mean ± 95 %
 CI).** Computed on the controller campaign's own 30 seeds; the differences in the
 last column are paired within those seeds.
@@ -703,12 +736,44 @@ Figure 7(c)).
 | 16 | 0.8521 ± 0.0544 | 0.0977 ± 0.0329 |
 
 **Coupled actuators are worse than either alone.** The combined arm scores 0.4823.
-The extraction actuator's weight changes feed back into the 4-D state vector and
-trip the kinematic trigger about 175 times during steady traffic, isolating
-innocent classes and roughly halving delivery (175.1 ± 10.5 steady-state edits,
-against 0 for either arm alone). A negative result about one controller becomes a
-*positive* result about decomposition: these two controllers are not composable,
-and the interaction is measurable, not hypothetical.
+A post-hoc instrumented replay records one row per 0.2 s control tick. It locates
+the collapse in the controller closed loop, not in a workload-specific tuning
+accident. Before the attack starts, the combined arm has 175.1 ± 10.5 edits
+(mean ± 95 % seed CI) and 13.93 ± 1.66 MKB triggers per seed; the OEF-only and
+MKB-only arms have zero. The combined arm's total is 268.2 ± 19.7 edits against
+49.8 ± 10.0 for MKB alone. A positive change in the OEF-controlled bulk weight
+leads later MKB triggers by 1.2 s at the peak of the pre-attack
+cross-correlation (mean r = +0.316 over 30 seeds). The ordering is weaker and
+ambiguous inside the attack window (peak at −1.4 s, r = +0.057), so it is
+evidence about the clean-window instability, not a claimed phase lag during the
+flood. Mean queue occupancy during the shock is 0.787 ms of service in the
+combined arm, against 0.404 ms for MKB alone and 0.314 ms for OEF alone; it rises
+with the self-triggered edits rather than explaining them by itself. A
+Hann-windowed periodogram finds only slow components: the pre-attack peak is at
+0.05 Hz (20 s period, 71.9 % of in-band power) and the attack-window peak at
+0.091 Hz (11 s, 48.2 %). This is an aperiodic sequence of triggered bursts, not
+a sustained fast oscillation at one frequency. Relative to MKB alone, adding OEF
+lowers goodput by 32.60 pp (95 % CI [−37.85, −27.35]). A negative result about
+one controller therefore becomes a *positive* result about decomposition: the
+two controllers are not composable, and the interaction is measurable.
+
+**Alternative input and weaker attacks.** A queue-occupancy-driven OEF uses the
+same actuator and governor but replaces the CBF deficit with the node's queued
+service time. On the original 300,000 requests/s shockwave it reaches 84.51 % ±
+5.35 % goodput against 86.48 % ± 1.77 % for static isolation (transit drop
+10.27 % vs 6.83 %); the frozen CBF OEF is 84.65 % ± 5.42 %. The direction is
+unchanged. Two post-hoc 30-seed workloads at one tenth of the volumetric rate
+also keep static isolation ahead: under a continuous 30,000 requests/s burst,
+static scores 90.80 % ± 1.40 % against 76.56 % ± 1.68 % for the 1-D, OEF, MKB
+and queue-trigger arms; under six 1 s on / 1 s off bursts static scores
+92.05 % ± 1.02 % against 82.56 % ± 1.22 % for the 1-D/OEF/queue arms and 82.46 %
+± 1.29 % for MKB. These new conditions are not additional rows of the frozen
+36-test campaign. They bound the claim to these inputs and workloads; they do
+not show that every possible learned or legitimate-goodput controller is
+equivalent. The data are in
+[`results/bio-control-hardening/workloads_per_seed.csv`](../results/bio-control-hardening/workloads_per_seed.csv)
+and the queue-trigger run in
+[`results/bio-control-hardening/queue_oef_volumetric.csv`](../results/bio-control-hardening/queue_oef_volumetric.csv).
 
 ### 5.2 The 4-D trigger does not cap the peak burst (E2)
 
@@ -1087,12 +1152,17 @@ difficulty, not a representative sample of it.
 
 Five arms × several metrics produce many pairwise tests; we report the
 pre-registered comparisons and label the rest as descriptive. The two headline
-nulls (p = 0.527, p = 0.891) are non-rejections, not equivalence tests with a
-stated margin: we cannot say from these data that the extraction arm is
-*equivalent* to static isolation, only that this experiment did not separate them.
-With 30 seeds the CI on a paired goodput difference is about ±5.6 pp for the
-extraction arm, which is wide; a true 2 pp advantage would have been missed. That
-is a real limitation of the design and it is stated rather than hidden.
+nulls (p = 0.527, p = 0.891) remain non-rejections. The post-hoc TOST reported in
+§5.1.1 does not rescue them: equivalence at the declared ±2 pp margin fails for
+OEF (the observed paired 95 % CI is [−7.68, +4.02] pp), and equivalence at a
+±10 % burst-speed margin fails for MKB. TOST passes only at the wider margins of
+6.69 pp for OEF and 48.72 units/s for MKB. With 30 seeds a true 2 pp advantage
+could be missed; that remains a real limitation of the design. What the added
+bounds establish is finite: no advantage larger than 4.02 pp (for OEF goodput)
+or 57.89 units/s (for a lower MKB burst speed) remains compatible with the data
+at the 95 % level. They do not establish practical equivalence. The declared
+margins and all sensitivity rows were chosen after observing the frozen results
+and are labelled exploratory, not pre-registered.
 
 #### 6.2.5 Construct validity of "bio-inspired", and whose controller was tested
 
@@ -1119,11 +1189,17 @@ the mock being realistic — which is the point of stating it as a threshold.
 
 ### 6.3 Generality
 
-The result bounds these controllers and this workload. What travels is the
+The result bounds these controllers and these workloads. What travels is the
 mechanism: a flood raises total delivered throughput, so a drop-triggered
 metabolic controller has no error signal to act on; a discrete buffer quantises the
 state a continuous controller needs; and churn costs are paid per edit regardless of
-whether the edit helped. Any of the three is checkable on another testbed in a day.
+whether the edit helped. The new 30-seed controls weaken a narrower generality
+claim: at one tenth of the volumetric attack rate, in both a continuous burst
+and six one-second pulses, static isolation still has the highest legitimate
+goodput. A queue-occupancy trigger also stays below static isolation on the
+original shockwave. These are still only one topology family and two simulator
+implementations. The remaining work is an independent implementation or testbed,
+not another threshold fitted to these seeds.
 
 ## 7. Conclusion
 
@@ -1131,7 +1207,12 @@ Static per-flow isolation is not beaten on goodput under a DDoS shockwave in thi
 testbed: the Fick-principle extraction arm reaches 84.65 % against 86.48 %
 (p = 0.527), the four-dimensional kinematic trigger shaves 3.7 units/s of peak
 burst speed without significance (p = 0.891), and the two actuators together halve
-goodput. The one arm that does reduce wire bytes — the mocked stack compiler, by
+goodput. The latter is a closed-loop failure: actuator motion causes 175 false
+pre-attack edits, not a mysterious interaction between two independent arms.
+Equivalence bounds are explicit and do not rescue the nulls: at most 4.02 pp of
+OEF goodput advantage and 57.89 units/s of MKB burst-speed reduction remain
+compatible with the 95 % intervals; TOST fails at the declared practical
+margins. The one arm that does reduce wire bytes — the mocked stack compiler, by
 42 % — returns three parts in a million on energy. The negative result is the
 contribution, and it is a result about the *input* of the controllers, not their
 tuning: a flood raises total delivered throughput, so the CBF-drop premise that
@@ -1353,8 +1434,4 @@ analogy is not sufficient to beat it.
   doi     = {10.1073/pnas.1708274114}
 }
 ```
-
-
-
-
 

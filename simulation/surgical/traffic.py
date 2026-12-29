@@ -101,14 +101,23 @@ def build_flows(cfg, topo, rng):
         fid += 1
 
     target = 0
-    if cfg.attack_rate > 0 and cfg.attack_start < cfg.duration:
+    if cfg.attack_rate > 0 and (
+        cfg.attack_start < cfg.duration or getattr(cfg, "attack_pulses", ())
+    ):
         target = 0 if cfg.attack_target == "auto" else int(cfg.attack_target)
         n_att = 8
-        for k in range(n_att):
-            src = bot_nodes[(k * 3) % len(bot_nodes)]
-            flows.append(Flow(fid, target, src, 0, "attack",
-                              cfg.attack_rate / n_att, cfg.attack_payload_b,
-                              cfg.batch_attack, cfg.attack_start,
-                              cfg.attack_start + cfg.attack_dur))
-            fid += 1
+        # Empty keeps the frozen one-interval generation byte-for-byte. With
+        # pulses, each interval receives its own eight attack flows so the
+        # aggregate offered rate is attack_rate while the pulse is on.
+        intervals = (
+            tuple(getattr(cfg, "attack_pulses", ()))
+            or ((cfg.attack_start, cfg.attack_start + cfg.attack_dur),)
+        )
+        for start, end in intervals:
+            for k in range(n_att):
+                src = bot_nodes[(k * 3) % len(bot_nodes)]
+                flows.append(Flow(fid, target, src, 0, "attack",
+                                  cfg.attack_rate / n_att, cfg.attack_payload_b,
+                                  cfg.batch_attack, start, end))
+                fid += 1
     return flows, target

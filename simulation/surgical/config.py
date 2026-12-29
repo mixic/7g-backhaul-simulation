@@ -73,6 +73,8 @@ VDR              = "vdr"                # spatial target field, installed instan
 VDR_SURGICAL     = "vdr_surgical"       # the SAME target field, rate-controlled
 SAVANT           = "savant"             # compensatory hyper-specialisation (H4)
 OEF              = "oef_surgical"       # M4: OEF-compensated surgical control
+OEF_DROP         = "oef_drop_rate"      # post-hoc hardening: drop-rate-driven OEF
+OEF_QUEUE        = "oef_queue"          # post-hoc hardening: queue-driven OEF
 MKB              = "mkb"                # M4: multidimensional kinematic baselining
 MKB_NO_OEF       = "mkb_no_oef"         # M4: MKB vector trigger, OEF actuator disabled
 MKB_EWMA         = "m5_ewma_mkb"        # M5.1: EWMA-smoothed vector trigger + RER
@@ -98,6 +100,8 @@ LABELS = {
     VDR_SURGICAL: "Spatial target + rate governor",
     SAVANT: "Savant (compensatory hyper-specialisation)",
     OEF: "OEF-compensated surgical control",
+    OEF_DROP: "OEF actuator driven by the smoothed drop ratio",
+    OEF_QUEUE: "OEF actuator driven by queue occupancy",
     MKB: "Multidimensional kinematic baselining",
     MKB_NO_OEF: "MKB vector trigger (OEF actuator disabled)",
     DUAL_BAND: "Dual-band filter (LPF + HPF) + RER",
@@ -135,6 +139,9 @@ class SimConfig:
     # DDoS shockwave (exp1)
     attack_start: float = 30.0
     attack_dur: float = 10.0
+    # Post-hoc workload extension: explicit attack intervals. Empty preserves
+    # the frozen one-burst workload above. Each pulse shares attack_rate.
+    attack_pulses: tuple = ()
     attack_rate: float = 300_000.0   # requests/s (2.4 Gbps of 1 kB requests)
     attack_payload_b: int = 1000
     batch_attack: int = 1000
@@ -163,6 +170,13 @@ class SimConfig:
     oef_accel_max: float = 0.4        # max OEF change acceleration (1/s^2)
     oef_cbf_tau: float = 2.0          # EMA time constant for the CBF baseline
     oef_trigger: float = 0.8          # act when CBF < trigger * EMA(CBF)
+    # Post-hoc trigger ablation. The frozen arms use ``cbf``; the alternative
+    # arm uses a node's smoothed drop ratio and the two constants below.
+    oef_signal: str = "cbf"
+    oef_drop_trigger: float = 0.02     # enter at >2 % smoothed drops
+    oef_drop_full_scale: float = 0.10  # gain reaches 1 at a 10 % drop ratio
+    oef_queue_trigger: float = 0.0002  # enter at >0.2 ms of queued service
+    oef_queue_full_scale: float = 0.002  # gain reaches 1 at 2 ms of queued service
     oef_force_max: bool = False       # starvation-boundary experiment: pin OEF=1
 
     # ---- M4: multidimensional kinematic baselining (MKB) ----

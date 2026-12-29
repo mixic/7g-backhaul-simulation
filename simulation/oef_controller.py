@@ -136,7 +136,15 @@ class OefController(SurgicalController):
                 # band constantly, so OEF engages only after a sustained drop and
                 # releases only after a sustained recovery.  Without this the
                 # actuator self-oscillates and the rate limits are hit at idle.
-                low = ema > 1e-3 and cbf < cfg.oef_trigger * ema
+                # The frozen arms use the CBF-deficit trigger. The post-hoc
+                # drop-rate ablation branches below without changing it.
+                signal_mode = getattr(cfg, "oef_signal", "cbf")
+                if signal_mode == "drop_rate":
+                    low = loss_ema > cfg.oef_drop_trigger
+                elif signal_mode == "queue":
+                    low = q_sec > cfg.oef_queue_trigger
+                else:
+                    low = ema > 1e-3 and cbf < cfg.oef_trigger * ema
                 self._low_count[n] = self._low_count.get(n, 0) + (1 if low else 0)
                 self._high_count[n] = self._high_count.get(n, 0) + (0 if low else 1)
                 engaged = self._oef_engaged.get(n, False)
@@ -146,8 +154,19 @@ class OefController(SurgicalController):
                     engaged = False
                 self._oef_engaged[n] = engaged
                 if engaged:
-                    deficit = 1.0 - cbf / max(ema, 1e-9)
-                    target = min(1.0, cfg.oef_gain * deficit)
+                    if signal_mode == "drop_rate":
+                        target = min(
+                            1.0,
+                            cfg.oef_gain * loss_ema / cfg.oef_drop_full_scale,
+                        )
+                    elif signal_mode == "queue":
+                        target = min(
+                            1.0,
+                            cfg.oef_gain * q_sec / cfg.oef_queue_full_scale,
+                        )
+                    else:
+                        deficit = 1.0 - cbf / max(ema, 1e-9)
+                        target = min(1.0, cfg.oef_gain * deficit)
                 else:
                     target = 0.0
 

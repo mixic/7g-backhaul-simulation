@@ -15,12 +15,17 @@ combined document, so each can be reviewed on its own terms:
   (P1–P17) at three fidelities: six of seven initial predictions confirmed, five
   real-stack predictions confirmed, 17 of 18 in the failure-prone round
   (Brier 0.083), and six of six in the replay-window follow-up (Brier 0.054) —
-  34 of 36 scored predictions, with both refutations explained.
+  34 of 36 scored predictions, with both refutations explained. A post-hoc
+  native Linux 6.8.0-155-generic replication leaves all verdicts unchanged and
+  meets the frozen two-kernel clause for the tested veth/nftables stacks.
 - **Paper B — [`Markdown`](docs/paper-bio-control-limits.md) · [`PDF`](docs/paper-bio-control-limits.pdf)**:
   *Why Fair-Queueing Beats the Fick Principle.* The negative result on
   bio-inspired control, written as a self-contained methods-and-results paper: the
   five controllers and their parameters, the frozen expectations, the energy model,
-  the break-even thresholds, and the detector campaign.
+  the break-even thresholds, and the detector campaign. A post-hoc equivalence
+  audit bounds the nulls (OEF–static −1.83 pp, 95 % CI −7.68 to +4.02 pp; TOST
+  at ±2 pp fails), and an instrumented replay traces the 48.2 % combined-arm
+  collapse to 175 false pre-attack edits rather than a mysterious interaction.
 
 ### Paper figures
 
@@ -64,6 +69,9 @@ external-referee report on both papers, with the disposition of every point, is
   30 paired seeds: 84 % lower peak reconfiguration (1.00 to 0.157) at a 2.4-point
   sustained CDR gap, zero-dimensional H₀ isolation rather than H₁ holes, and
   the burst-duration boundary that separates sustained attacks from flapping.
+  The post-hoc audit defines the 84 % as a routed-share target change (not a FIB
+  write count) and reports that a scalar EMA baseline has lower peak change
+  (0.091) and higher CDR (97.52 % sustained, 89.18 % flapping) on the same seeds.
 - **Paper D — [`Markdown`](docs/paper-common-mode.md) · [`PDF`](docs/paper-common-mode.pdf) · [`short position`](docs/paper-common-mode-short.md) · [`short PDF`](docs/paper-common-mode-short.pdf)**:
   *Stochastic Modeling of Common-Mode Failures in Multi-Tenant Cloud
   Architectures: A Monte-Carlo Break-Even Analysis Anchored in 15 Public
@@ -82,7 +90,7 @@ external-referee report on both papers, with the disposition of every point, is
   operating point, and the paper says explicitly that these are model checks, not
   empirical support.
 
-### Paper status at 0.2.0
+### Paper status at 0.3.0 review draft
 
 | Paper | Status | Evidence type |
 |---|---|---|
@@ -91,9 +99,11 @@ external-referee report on both papers, with the disposition of every point, is
 | C | scoped model study; not submitted | flow-level simulation with a real persistent-homology library |
 | D | model-check study with break-even analysis; empirical anchor is the postmortem study (frame and two blind LLM coding passes done, no author C1/C3, no verdicts); not submitted | stipulated flow-level simulation |
 
-No paper has been peer reviewed or independently replicated. The second-kernel
-replication is **NOT RUN**; the postmortem study has a frozen frame and two blind
-LLM coding passes but no author C1 and no C3, so it carries no verdict; see
+No paper has been peer reviewed. The native-kernel replication is recorded in
+[`results/native-6.8.0-155-generic/README.md`](results/native-6.8.0-155-generic/README.md);
+its status and scope are stated in that addendum. The
+postmortem study has a frozen frame and two blind LLM coding passes but no author
+C1 and no C3, so it carries no verdict; see
 [`docs/TASKS-STATUS.md`](docs/TASKS-STATUS.md) and the release audit.
 
 **Review package:** [`review request`](docs/review-request-paperA.md) ·

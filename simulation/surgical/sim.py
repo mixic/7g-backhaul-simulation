@@ -163,8 +163,14 @@ def rolling_goodput(res, t0, t1, win=2.0, step=0.5, content=None, target=0):
     return np.array(ts), np.array(gps)
 
 
-def run_and_score(cfg):
-    sim = SimRun(cfg)
+def run_and_score(cfg, sim_factory=SimRun):
+    """Score one run.
+
+    ``sim_factory`` is an optional instrumentation seam. The default preserves
+    the historical call exactly; the hardening audit passes a factory that
+    wraps ``on_tick`` without changing the simulator or controller code.
+    """
+    sim = sim_factory(cfg)
     res = sim.run()
     name = cfg.name
     base_w, shock_w = WINDOWS.get(name, (STEADY_WINDOW, SHOCK_WINDOW))

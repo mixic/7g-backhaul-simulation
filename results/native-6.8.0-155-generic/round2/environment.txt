@@ -1,0 +1,12 @@
+date_utc: 2026-12-29T12:54:28+00:00
+predictions_commit: 1b7e6ac964f6d27dd018da77a5fbf55576f7bb3e
+predictions_file: docs/layering-real-stack-predictions-round2.md (frozen, never edited)
+python: 3.12.3
+kernel: 6.8.0-155-generic
+proc_version: Linux version 6.8.0-155-generic (buildd@lcy02-amd64-014) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #155-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 12:32:28 UTC 2026
+wsl2: False
+ip: ip utility, iproute2-6.1.0, libbpf 1.3.0
+wg: wireguard-tools v1.0.20210914 - https://git.zx2c4.com/wireguard-tools/
+nft: nftables v1.0.9 (Old Doc Yak #3)
+tc: tc utility, iproute2-6.1.0, libbpf 1.3.0
+ethtool: ethtool version 6.7

@@ -1,0 +1,21 @@
+scenario,strategy,metric,p50,p95,p99,n_episodes,unit,loops_measured
+flapping,crmr,peak_tick_drop_2s,0.418859649,0.5,0.634,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,crmr,cumulative_drop_2s,0.200498306,0.240753503,0.253285755,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,ddmr,peak_tick_drop_2s,0.288690477,0.4475,0.513421052,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,ddmr,cumulative_drop_2s,0.0217950664,0.055382461,0.24176726,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,ema,peak_tick_drop_2s,0.357142857,0.471904762,0.558701298,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,ema,cumulative_drop_2s,0.168378271,0.207961733,0.217948414,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,hysteresis,peak_tick_drop_2s,0.380952381,0.542307692,0.58719697,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,hysteresis,cumulative_drop_2s,0.0605665061,0.257349291,0.283201075,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,static,peak_tick_drop_2s,0.456439394,0.5875,0.625438596,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+flapping,static,cumulative_drop_2s,0.260851393,0.297411377,0.31646911,150,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,crmr,peak_tick_drop_2s,0.42481203,0.5,0.539444445,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,crmr,cumulative_drop_2s,0.200253807,0.235995863,0.247373385,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,ddmr,peak_tick_drop_2s,0.263157895,0.442857143,0.519090909,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,ddmr,cumulative_drop_2s,0.0206986116,0.050292936,0.0564467005,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,ema,peak_tick_drop_2s,0.360681115,0.454545455,0.463151516,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,ema,cumulative_drop_2s,0.172892135,0.200850324,0.223178484,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,hysteresis,peak_tick_drop_2s,0.375,0.538235294,0.577727273,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,hysteresis,cumulative_drop_2s,0.0665332241,0.235422833,0.253311239,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,static,peak_tick_drop_2s,0.434782609,0.579347826,0.597363636,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state
+sustained,static,cumulative_drop_2s,0.25561782,0.278909654,0.300463024,30,fraction of legitimate requests (modeled drops),NO: the fluid model has no forwarding-loop state

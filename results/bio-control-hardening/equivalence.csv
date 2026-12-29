@@ -1,0 +1,7 @@
+contrast,metric,unit,n,mean_a,mean_b,paired_diff,ci95_low,ci95_high,p_two_sided,margin,margin_role,tost_p,tost_pass_0p05,min_margin_passing_tost
+OEF minus static isolation,Legitimate_Goodput_CMRO2,proportion,30,0.846516267,0.864814233,-0.0182979667,-0.0768017536,0.0402058202,0.527403908,0.02,declared SESOI,0.476480503,False,0.0669014894
+OEF minus static isolation,Legitimate_Goodput_CMRO2,proportion,30,0.846516267,0.864814233,-0.0182979667,-0.0768017536,0.0402058202,0.527403908,0.05,sensitivity,0.138426434,False,0.0669014894
+OEF minus static isolation,Legitimate_Goodput_CMRO2,proportion,30,0.846516267,0.864814233,-0.0182979667,-0.0768017536,0.0402058202,0.527403908,0.1,sensitivity,0.00392300484,True,0.0669014894
+4-D MKB minus 1-D limiter,Peak_State_Change_Speed,state-units/s,30,218.38,222.04,-3.66,-57.8949249,50.5749249,0.891177989,22.204,declared SESOI,0.244966513,False,48.7170561
+4-D MKB minus 1-D limiter,Peak_State_Change_Speed,state-units/s,30,218.38,222.04,-3.66,-57.8949249,50.5749249,0.891177989,44.408,sensitivity,0.0676120118,False,48.7170561
+4-D MKB minus 1-D limiter,Peak_State_Change_Speed,state-units/s,30,218.38,222.04,-3.66,-57.8949249,50.5749249,0.891177989,50,sensitivity,0.0455661339,True,48.7170561

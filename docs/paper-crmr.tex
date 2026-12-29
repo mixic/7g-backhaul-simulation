@@ -42,6 +42,16 @@ the peak reconfiguration by $84\%$ (from $1.00$ to $0.157$) at a modest
 delivery cost: $97.24\%$ legitimate CDR against $99.68\%$ for DDMR, with static
 T-NDN at $73.82\%$. Under 3\,s flapping bursts the rotation cannot complete and
 the measured penalty is $11.2$ CDR points.
+A post-hoc audit makes the denominator of the $84\%$ claim explicit: the
+quantity is the largest one-tick change in the theoretical share of legitimate
+traffic routed to a replica, not a FIB-write or message count. On the same 30
+seeds a scalar EMA smoother reaches a lower peak change ($0.091$ versus
+$0.157$) and higher mean CDR ($97.52\%$ sustained, $89.18\%$ flapping), so the
+$84\%$ reduction is relative to the discrete DDMR switch and does not establish
+dominance over damped baselines. A hysteresis-plus-backoff baseline reaches
+$98.08\%$ and $94.04\%$ CDR at the unavoidable binary peak of $1.00$. The
+empirical flapping boundary and the limits of the fluid loop model are stated
+in the post-hoc audit below.
 A V2 audit changes how the topology should be described. At a fixed scale,
 zero-dimensional persistent homology is the single-linkage partition; across
 all 951 phase-active Vietoris--Rips epochs on the 30 evaluation seeds the
@@ -133,6 +143,11 @@ burst-duration sweep from 1 to 15\,s measures the exchange rate.
   finite-PIT packet-level model. These analyses are post hoc, use separately
   labelled protocols, and do not alter the frozen V1 default or its
   confirmatory verdict.
+\item A post-hoc metric and baseline audit: an explicit definition of peak
+  reconfiguration as a routed-share change (not a control-plane write count),
+  two scalar damping baselines, first-passage and tail percentiles, and a
+  0.033--2\,Hz constant-duty frequency sweep. This audit is exploratory and
+  reports a negative result for CRMR's dominance claim.
 \item An energy accounting with an explicit break-even. The V1 ripser path costs
   $3.30$\,J per sustained run against $14.08$\,J of prevented-loss energy; the
   V2 lightweight runtime costs $0.10$\,J. The break-even is reported so the
@@ -141,13 +156,18 @@ burst-duration sweep from 1 to 15\,s measures the exchange rate.
 
 The confirmatory operating envelope is precise. Under a sustained attack CRMR preserves
 legitimate delivery within 2.4 points of DDMR while removing $84\%$ of the
-peak reconfiguration, at unchanged latency. Under a 3\,s flapping attack the
+peak \emph{routed-share target} change; mean p95 latency is within a
+millisecond, while the p99 and p99.9 tails are longer. Under a 3\,s flapping attack the
 rotation cannot complete inside the burst, and the measured CDR difference is
 11.2 points. The boundary follows from the control law: a rotation cannot be
 faster than its own settling time, so a burst shorter than that settling time
 does not amortise the ramp. V2 shows that this boundary is not escaped by
 rotating faster: it is a property of the chosen second-order response, and
 slower, more damped settings are better candidates on the measured frontier.
+The post-hoc audit makes that qualification stronger: a one-state EMA baseline
+already has lower peak share change and higher CDR, so the $84\%$ result is a
+comparison with the discrete DDMR switch rather than a claim of best damped
+design.
 The same V2 tests show that the security claim is confined to the attack class
 that was actually evaluated; it does not extend to stealthy mimicry or
 low-rate distributed bots.
@@ -345,7 +365,9 @@ $\zeta=1,\omega=3$ is not replaced by a value selected on the evaluation seeds.
 Legitimate CDR is the delivered fraction of legitimate requests in the attack
 windows, overall and for the attacked prefix (block 0); p95 latency is computed
 over delivered legitimate requests; peak reconfiguration is the largest
-single-tick change of $p(t)$. V1 energy was the Vietoris--Rips computation time
+single-tick change of the routed-share target $p(t)$. It is a theoretical
+traffic-share change, not a count of FIB entries, control messages or bytes;
+Sect.~\ref{sec:posthoc-audit} states the exact series and its scope. V1 energy was the Vietoris--Rips computation time
 at the stipulated 15\,W CPU power against 0.02\,J per prevented legitimate
 loss. V2 energy is the same accounting with the runtime H$_0$ kernel
 (union--find); the retained offline H$_1$ audit is reported separately and is
@@ -628,6 +650,183 @@ Fig.~\ref{fig:partition-energy}.}
 \label{fig:energy}
 \end{figure}
 
+\subsection{Post-hoc audit: what is measured, and do damped baselines dominate?}
+\label{sec:posthoc-audit}
+
+This subsection adds analyses after the frozen study. It changes no V1
+prediction, seed, threshold or verdict. The machine-readable record is
+\texttt{results/crmr-hardening/report.md}.
+
+\paragraph{The metric, exactly.}
+At each 0.1\,s tick let
+\begin{equation}
+s_t=\mathbf{1}[\text{block 0 is attacked at }t]\,
+     \mathbf{1}[\theta_t>0.05]\,
+     \sin^2\theta_t
+\end{equation}
+for CRMR, and let $s_t\in\{0,1\}$ be the DDMR routed share. The quantity
+called peak reconfiguration is
+\begin{equation}
+\mathrm{peak\_churn}=\max_t |s_t-s_{t-1}| .
+\label{eq:peak-definition}
+\end{equation}
+It is the largest one-tick change in the \emph{target share} of legitimate
+traffic assigned to a replica. It is not the number of FIB entries mutated,
+control messages emitted, bytes copied or milliseconds to forwarding-plane
+convergence, and this paper did not measure those quantities. Recomputing
+Eq.~\eqref{eq:peak-definition} from the tick timelines reproduces the reported
+per-run peak. The 84\% statement in the abstract is therefore a statement
+about this normalised target only.
+
+\paragraph{Control-law scope.}
+The implemented phase law is
+$\ddot\theta+2\zeta\omega\dot\theta+\omega^2(\theta-\theta^\star(a))=0$
+with saturation at $0$ and $\pi/2$. For a constant target and
+$\zeta,\omega>0$, the energy
+$V=\dot\theta^2/2+\omega^2(\theta-\theta^\star)^2/2$ satisfies
+$\dot V=-2\zeta\omega\dot\theta^2\le0$, so the rotation converges to that
+target. This is a statement about the isolated ODE. The anomaly input, packet
+drop and queue dynamics are outside the state, so it is not an end-to-end
+stability or delivery guarantee. For a sinusoidal target the linearised
+transfer function $H(i\Omega)=\omega^2/(\omega^2-\Omega^2+2i\zeta\omega\Omega)$
+has magnitude $1/2$ at $\Omega=\omega$ for $\zeta=1$; the small-signal
+$-3$\,dB point is $0.644\omega$, i.e.\ $0.307$\,Hz (period $3.25$\,s) at
+$\omega=3$\,rad/s. This is a tracking bandwidth, not a CDR guarantee; the
+measured delivery boundary is reported in Sect.~\ref{sec:flapping-audit}.
+
+\paragraph{Two standard damping baselines.}
+Both run through the same anomaly monitor, phase-weighted manifold, hash draw,
+instances, request stream and drop model as CRMR; only the temporal map from
+anomaly to share changes. The scalar EMA smooths the target phase with one
+first-order state ($\tau=1.0$\,s) and applies the same $\sin^2$ share. The
+hysteresis-plus-backoff controller enters at anomaly $\ge0.80$ for $0.5$\,s,
+leaves at anomaly $\le0.20$ for $1.0$\,s, and has a $1.0$\,s cooldown after
+leaving. It is binary and therefore cannot reduce its per-switch peak below
+one. These parameter choices and both baselines were added after seeing V1;
+they are exploratory and no default is rediscovered from the evaluation seeds.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Post-hoc damping baselines on the frozen scenarios (means over the
+same 30 paired seeds). TV is total variation of the routed share. Scalar EMA
+has both higher CDR and lower peak share change than CRMR in both regimes.
+Hysteresis lowers switching but its binary peak remains one.}
+\label{tab:damping}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Regime & Arm & CDR (\%) & Peak churn & TV churn & Switches \\
+\midrule
+sustained & static & 73.824 & 0.0000 & 0.000 & 0.00 \\
+sustained & DDMR & 99.677 & 1.0000 & 2.067 & 2.40 \\
+sustained & CRMR & 97.242 & 0.1566 & 2.083 & 2.27 \\
+sustained & scalar EMA & 97.518 & 0.0909 & 2.103 & 2.13 \\
+sustained & hysteresis & 98.080 & 1.0000 & 2.000 & 2.07 \\
+flapping & static & 73.931 & 0.0000 & 0.000 & 0.00 \\
+flapping & DDMR & 97.980 & 1.0000 & 10.067 & 10.13 \\
+flapping & CRMR & 86.789 & 0.1570 & 10.023 & 10.13 \\
+flapping & scalar EMA & 89.176 & 0.0909 & 9.575 & 10.07 \\
+flapping & hysteresis & 94.041 & 1.0000 & 8.700 & 8.70 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The EMA baseline changes the interpretation of the headline. Its peak
+$0.0909$ is lower than CRMR's $0.1566$--$0.1570$, and its CDR is higher by
+$0.276$ points sustained (paired 95\% CI $[0.131,0.422]$ points) and by
+$2.388$ points under flapping (CI $[1.835,2.940]$ points), with 24/30 and 30/30 seeds respectively
+favouring EMA. The hysteresis baseline also has higher CDR than CRMR
+($98.080\%$ sustained, $94.041\%$ flapping) with fewer switches, at the
+expected cost of a binary peak of one. Thus Eq.~\eqref{eq:peak-definition}
+and the $84\%$ reduction remain correct relative to DDMR, but they do not make
+CRMR the best damped design. The EMA and CRMR latency tails are close:
+sustained p99 is $140.6$\,ms for CRMR and $140.8$\,ms for EMA; flapping p99 is
+$149.0$ and $149.5$\,ms. DDMR's flapping p99 is lower, $142.0$\,ms, and its
+p99.9 is $157.3$\,ms against CRMR's $165.3$\,ms, so a smooth ERlang-like mean
+does not remove the tail cost. The fluid model still has no forwarding-plane
+state and therefore does not measure transient loops or blackholes; no
+zero-loop claim is made by this audit.
+
+\paragraph{Convergence and the transient cost.}
+We define convergence as the first tick in an attack episode at which the
+routed-share target reaches 0.90; an episode that never reaches it is
+right-censored at its end. CRMR reaches this level in all 30 sustained and
+all 150 flapping episodes. Its sustained p50/p95/p99 first-passage times are
+$0.900/0.900/0.971$\,s; under flapping they are $0.900/1.000/1.000$\,s.
+DDMR is faster ($0.100/0.200/0.200$\,s sustained;
+$0.100/0.200/1.853$\,s flapping), while scalar EMA is slower
+($1.500/1.600/1.600$\,s sustained). These are model-time convergence of the
+share target, not routing-protocol convergence measured on hardware.
+
+The cost is immediate rather than only in the attack-window mean. Among
+legitimate requests in the first two seconds after onset, the sustained
+cumulative modeled drop fraction has p50/p95/p99
+$0.200/0.236/0.247$ for CRMR against $0.021/0.050/0.056$ for DDMR. Under
+flapping the corresponding CRMR values are $0.200/0.241/0.253$ against
+$0.022/0.055/0.242$ for DDMR. The median is about ten times DDMR's, so the
+continuous ramp pays a larger onset loss before its delivery advantage over
+static materialises. The fluid model has no forwarding-plane state: it does
+\emph{not} model transient loops or blackholes during the rotation. No
+zero-loop claim follows from this subsection, and the offline $H_1$ audit is
+not a substituted loop-transient measurement.
+
+\paragraph{The measured flapping boundary.}
+\label{sec:flapping-audit}
+We swept 11 periods from 30\,s to 0.5\,s (frequencies 0.0333--2\,Hz), always
+at 50\% duty, the same 30\,s horizon and the same 15\,s total on-time, over
+the 30 paired evaluation seeds. At every tested frequency CRMR is below the
+best non-CRMR arm; there is no sign change to locate inside this range. Its
+deficit ranges from 2.44 points at 30\,s to 11.19 points at the period-6\,s
+flapping point, the same 0.167\,Hz setting as the frozen five-burst regime.
+DDMR is the best other arm at ten of the eleven points (hysteresis at 3\,s).
+CRMR remains above static isolation at every point (static CDR ranges from
+$73.79\%$ to $75.92\%$), so the empirical loss is to a discrete or damped
+baseline, not to no control. The response is non-monotone: CRMR recovers CDR
+again at the shortest tested periods, where 0.25--0.5\,s bursts straddle the
+1\,s anomaly window.
+
+The linearised $-3$\,dB target-tracking bandwidth from the phase law is
+$0.307$\,Hz (period $3.25$\,s), below the empirically worst period of 6\,s
+in frequency terms. It is a small-signal property of the ODE, not a sufficient
+predictor of queue-level delivery and not a certificate of which frequency
+will lose. The reliable statement is the empirical one: at 30 seeds per point
+over 0.033--2\,Hz, the tested controller never becomes the best of these arms.
+Fig.~\ref{fig:hardening-boundary} plots the sweep and
+Table~\ref{tab:hardening-convergence} gives the convergence and transient
+tail.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.90\linewidth]{../results/crmr-hardening/flapping_boundary.png}
+\caption{Post-hoc frequency sweep on a constant 50\% duty and constant 15\,s
+total on-time: legitimate CDR against attack flapping frequency for the frozen
+arms and the two scalar baselines. Shaded bands are 95\% seed intervals.
+CRMR is below the best non-CRMR arm at every tested frequency; it stays above
+static isolation throughout. The dashed line is the linearised $-3$\,dB
+phase-tracking bandwidth, not a delivery guarantee.}
+\label{fig:hardening-boundary}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Post-hoc convergence and first-2\,s modeled legitimate loss
+(per-regime attack episodes). Convergence is the first tick with routed
+share $\ge0.90$; all CRMR and DDMR episodes converge. Drop percentiles are
+fractions, not percentages.}
+\label{tab:hardening-convergence}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Regime & Arm & Conv.\ p50/p95/p99 (s) & Drop p50 & Drop p95 & Drop p99 \\
+\midrule
+sustained & CRMR & 0.900 / 0.900 / 0.971 & 0.200 & 0.236 & 0.247 \\
+sustained & DDMR & 0.100 / 0.200 / 0.200 & 0.021 & 0.050 & 0.056 \\
+flapping & CRMR & 0.900 / 1.000 / 1.000 & 0.200 & 0.241 & 0.253 \\
+flapping & DDMR & 0.100 / 0.200 / 1.853 & 0.022 & 0.055 & 0.242 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Exploratory controller-gain frontier}
 \label{sec:pareto}
 The frozen gains were $\zeta=1,\omega=3$. To ask whether the flapping penalty is
@@ -857,7 +1056,9 @@ and multiple topologies remains open.
 \paragraph{The cost--smoothness trade.}
 The experiments give a measured trade. For a sustained attack, rotating the metric
 costs 2.44 points of legitimate CDR and buys an $84\%$ reduction in peak
-reconfiguration, at the same latency and a modest energy cost. For a 3\,s
+routed-share target change, nearly the same mean p95 latency and a modest
+energy cost. The post-hoc scalar EMA baseline has a lower peak and higher CDR;
+the original $84\%$ is relative to DDMR, not the best of all damped arms. For a 3\,s
 flapping attack, the same rotation costs 11.19 points, because the ramp is a
 larger fraction of the burst. The burst sweep turns this into a quantitative
 design rule: the gap peaks when the burst duration is comparable to the
@@ -873,16 +1074,16 @@ ramp increases the legitimate p95 latency even while it reduces peak churn.
 
 \paragraph{Why the peak matters.}
 The total reconfiguration is invariant ($10.02$ versus $10.07$), so the benefit is
-not fewer changes but smaller ones. A router that must reprogram a forwarding
-table, signal a replica, or drain a queue cares about the size of a single
-reconfiguration, not only its integral. Spreading a $100\%$ switch over one
-second reduces the instantaneous load on the control plane and on the replica's
-admission control. This is the operational meaning of the $6.4\times$ peak
-reduction. The V2 packet-level model confirms that the peak-churn accounting is
-realisable with explicit Interest state (0.157 against 1.000 under its default
-PIT capacity), while showing that the same ramp can queue legitimate Interests
-and raise tail latency. Smoothing the control change is not a latency
-optimisation.
+not fewer changes but smaller target-share changes. If those changes map
+proportionally to FIB updates, messages or admissions, spreading a $100\%$
+switch over one second would reduce the instantaneous load at the control
+plane and at the replica. That mapping was not measured here: the quantity in
+Eq.~\eqref{eq:peak-definition} is a traffic-share target, so the operational
+interpretation is a hypothesis, not a hardware result. The V2 packet-level
+model also shows that the same ramp can queue legitimate Interests and raise
+tail latency. Smoothing the control change is not a latency optimisation, and
+the scalar EMA result forbids claiming that this particular continuous
+controller is the best smoothing mechanism.
 
 \paragraph{What the topology does and does not do.}
 The phase-weighted complex splits the attack into its own $H_0$ component and the
@@ -923,6 +1124,11 @@ default is confirmed. The signal sigmoid slope written in the submitted
 equation was corrected in V2; the pre-registered code always used the
 clipped-linear law. Finally, the DBSCAN/k-means comparisons are partition-level
 substitutes, not a proof that no clustering method could ever help.
+The post-hoc audit also weakens two headline interpretations: the peak metric
+is a routed-share target rather than a measured forwarding-plane write count,
+and a scalar EMA baseline attains a lower peak ($0.091$) and higher CDR than
+CRMR. Forwarding-plane transient loops and convergence were not measured in
+the fluid model.
 
 \section{Conclusion}
 \label{sec:conclusion}
@@ -930,8 +1136,12 @@ substitutes, not a proof that no clustering method could ever help.
 We replaced the discrete dimension jump of DDMR with a continuous rotation of the
 metric space and measured its operating envelope. Under a sustained DDoS, CRMR
 keeps legitimate delivery within 2.4 points of DDMR and 23.4 points above static
-T-NDN while removing $84\%$ of the peak reconfiguration, with no latency penalty
-and a passing energy accounting in the fluid model. Under flapping bursts the
+T-NDN while removing $84\%$ of the peak reconfiguration, with a small change in
+mean p95 latency and a passing energy accounting in the fluid model.
+The post-hoc audit narrows both parts of that sentence: the $84\%$ is a
+reduction in the one-tick routed-share target and is relative to DDMR; a
+one-state scalar EMA baseline has a lower peak ($0.091$) and higher CDR than
+CRMR, and CRMR's p99/p99.9 tails are worse than DDMR's. Under flapping bursts the
 rotation cannot complete inside the burst; the boundary is measured rather than
 assumed. The topology that does the work is ordinary zero-dimensional
 connectivity: fixed-scale $H_0$ is single linkage and gives no $H_1$ feature.
@@ -941,13 +1151,15 @@ amount. Continuity is a design parameter: it trades reconfiguration smoothness
 for delivery when attacks are shorter than the rotation, and the exchange rate
 is quantified here.
 
-Three V2 results limit the conclusions. The exploratory frontier does not
+Four further results limit the conclusions. The exploratory frontier does not
 support rotating faster as a remedy; it points to slower, more damped settings
 that require a fresh confirmatory test. Stealthy jitter or low-rate distributed
 bots make the attack-flow signal disappear, so the security claim is confined
 to the specified high-rate/high-jitter adversary. A small packet-level model
 with finite PIT reproduces the delivery ordering at moderate PIT capacity but
 adds a large latency tail and shows that PIT exhaustion can erase the gain.
+Fourth, the post-hoc scalar EMA baseline improves both peak share change and
+CDR relative to CRMR; the original $84\%$ is relative to DDMR only.
 The contribution is therefore a measured, honestly scoped control-smoothing
 mechanism and a negative result about its topological framing and security
 generality, not a general DDoS defence.
@@ -958,8 +1170,9 @@ generality, not a general DDoS defence.
 boundary: continuous rotation should not be used for bursts shorter than about
 twice the controller's settling time.
 \item In the 3\,s flapping regime the network cannot complete the phase rotation;
-the measured penalty is $11.2$ CDR points, and the sweep shows that the gap is
-larger for shorter bursts and falls to $5.6$ points at 15\,s.
+the measured penalty is $11.2$ CDR points. A separate post-hoc constant-duty
+sweep over 0.033--2\,Hz finds that CRMR is below the best non-CRMR arm at every
+tested frequency and never below static; the frequency response is non-monotone.
 \item For high-frequency flapping, use discrete switching with the frozen
 default. The exploratory sweep found that increasing $\omega$ alone does not
 recover CDR and drives peak churn toward DDMR's $1.00$. Slower/more damped
