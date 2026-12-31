@@ -22,7 +22,7 @@ a new root/kernel rerun. Those boundaries are part of the result.
 |---|---|
 | Trilogy evidence commit | `8ecbdf5c04c41d74ad573e1df72bd01b41f1c5e7` |
 | Trilogy release tag | `trilogy-preflight-0.3.0-r2` |
-| Harness commit | `HARNESS_COMMIT_PENDING` |
+| Harness artifact commit | `fb33ca3eb1ff0920cea2bb41ad6baa86fbac2566` |
 | Frozen schema | [`scenario_schema.yaml`](scenario_schema.yaml) |
 | Schema file SHA-256 | `7e58f334aedce02c5ac2f8ad5563e62a0d7a72c7f3916878123c548c00d62207` |
 | Canonical schema SHA-256 | `b0486e154f662bbb2d66bde29879b12de8d6743dcdb55b6c33d911507b29bb19` |
