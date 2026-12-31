@@ -87,7 +87,7 @@ def _write_comparison(
             }
         )
     with output_path.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     return rows
@@ -127,7 +127,9 @@ def run_experiment(
                 all_rows.extend(rows)
     report = output_dir / "s1_comparison.csv"
     with report.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=list(all_rows[0]))
+        writer = csv.DictWriter(
+            file, fieldnames=list(all_rows[0]), lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(all_rows)
 

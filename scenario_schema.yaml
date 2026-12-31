@@ -1,0 +1,573 @@
+schema_version: 1
+config_id: hybrid_gpu_ns3_evaluation_harness
+frozen_at_utc: '2026-12-31T10:28:21Z'
+status: frozen_before_tier1_gpu_and_tier2_ns3_final_runs
+scope: Frozen shared scenario, seed and cost ledger for the hybrid GPU Monte Carlo,
+  ns-3 S1 calibration, and Linux-namespace parity audit. Tier 1 is an empirical GPU
+  bootstrap over committed per-seed arm outcomes plus a batched queue-free versus
+  bounded-FIFO calibration study; it is not a new packet simulator. Tier 2 is the
+  ns-3.49 S1 packet reference. Tier 3 (Sionna) is not installed and is recorded as
+  unavailable, not simulated. Tier 4 audits the committed Linux-namespace observations
+  and their reproduction path.
+seed_ledger:
+  policy: frozen_integer_ids_no_post_hoc_draws
+  paper_b_m4:
+    source: results/m4/final_benchmark_raw.csv
+    seeds:
+    - 56731231
+    - 171429433
+    - 211455622
+    - 253438000
+    - 355781144
+    - 380863078
+    - 384259585
+    - 606662283
+    - 640600314
+    - 762179171
+    - 784857332
+    - 795643823
+    - 1003451250
+    - 1106284138
+    - 1297454207
+    - 1365522153
+    - 1374203058
+    - 1381800716
+    - 1401844688
+    - 1512746413
+    - 1548783626
+    - 1563282231
+    - 1616479868
+    - 1697625005
+    - 1784690067
+    - 1829338324
+    - 1843517862
+    - 1943781587
+    - 1975363177
+    - 2076535512
+  paper_b_m6:
+    source: results/m6/m6_exp1_raw.csv
+    seeds:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+    - 19
+    - 20
+    - 21
+    - 22
+    - 23
+    - 24
+    - 25
+    - 26
+    - 27
+    - 28
+    - 29
+  paper_c_goal3:
+    source: results/crmr-goal3/baseline_per_seed.csv
+    seeds:
+    - 2030
+    - 2031
+    - 2032
+    - 2033
+    - 2034
+    - 2035
+    - 2036
+    - 2037
+    - 2038
+    - 2039
+    - 2040
+    - 2041
+    - 2042
+    - 2043
+    - 2044
+    - 2045
+    - 2046
+    - 2047
+    - 2048
+    - 2049
+    - 2050
+    - 2051
+    - 2052
+    - 2053
+    - 2054
+    - 2055
+    - 2056
+    - 2057
+    - 2058
+    - 2059
+  s1_calibration:
+    seeds:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    - 16
+    - 17
+    - 18
+    - 19
+    - 20
+    - 21
+    - 22
+    - 23
+    - 24
+    - 25
+    - 26
+    - 27
+    - 28
+    - 29
+    - 30
+  bootstrap:
+    engine: cupy.random.default_rng
+    draws: 50000
+    seed: 20261231
+topologies:
+  paper_b_bio_control:
+    model: 100-node SimPy mesh, three link types
+    links:
+      fiber:
+        capacity_mbps: 1000
+        one_way_delay_ms: 2
+        loss_probability: 0.0
+        mtu_bytes: 9000
+        buffer_seconds: 0.1
+      microwave:
+        capacity_mbps: 100
+        one_way_delay_ms: 10
+        loss_probability: 0.01
+        mtu_bytes: 1500
+        buffer_seconds: 0.15
+      satellite:
+        capacity_mbps: 10
+        one_way_delay_ms: 500
+        loss_probability: 0.0
+        mtu_bytes: 576
+        buffer_seconds: 2.0
+    legitimate_load:
+      flows: 40
+      requests_per_flow_per_second: 4.8
+      object_bytes: 100000
+      zipf_s: 0.9
+    ddos:
+      target: one content class
+      request_bytes: 1000
+      requests_per_second: 300000
+      start_s: 30
+      duration_s: 10
+      run_s: 60
+      control_tick_s: 0.2
+      warmup_s: 8
+      delivery_deadline_s: 2
+      baseline_window_s:
+      - 10
+      - 30
+      shock_window_s:
+      - 30
+      - 41
+  paper_c_crmr:
+    model: M10 100-node geometric network, seed-paired, fluid control plane
+    prefix_blocks: 20
+    names_per_block: 500
+    block0_legitimate_share: 0.4
+    instances_per_block: 3
+    instance_capacity_requests_per_second: 200
+    queue_service_ms_u3: 20
+    legitimate_requests_per_second: 200
+    run_s: 60
+    attack_requests_per_second: 500
+    bots: 20
+    target: block 0
+    control_tick_s: 0.1
+    sustained_attack_window_s:
+    - 30
+    - 45
+    flapping_attack:
+      bursts: 5
+      burst_s: 3
+      gap_s: 3
+      start_s: 30
+      end_s: 57
+  s1_calibration:
+    duration_s: 20
+    application_payload_bytes: 1200
+    ip_udp_header_bytes: 28
+    wire_bytes: 1228
+    offered_rate_mbps: 12.0
+    packet_interval_ms: 0.8
+    handover_window_s:
+    - 8
+    - 12
+    scheduler: capacity_weighted_swrr
+    score_latency_offset_ms: 1.0
+    queue_limit_packets: 100
+    paths:
+      fiber_primary:
+        capacity_mbps: 20.0
+        one_way_delay_ms: 5.0
+        loss_probability: 0.001
+      cellular_secondary:
+        capacity_mbps: 8.0
+        one_way_delay_ms: 25.0
+        loss_probability: 0.005
+  layering_kernel_parity:
+    p10_tested_inner_lengths:
+    - 64
+    - 65
+    - 76
+    - 77
+    - 79
+    - 100
+    - 1000
+    - 1008
+    wireguard_formula: 60 + 16*ceil(L/16)
+    p10_delta_rule:
+      '-4':
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      '+12':
+      - 0
+      - 13
+      - 14
+      - 15
+    p8a_ah_through_nftables_nat_delivery_percent: 0
+    p8a_no_nat_control_delivery_percent: 100
+    p8a_runs_per_case: 20
+    original_kernel_series: WSL2 6.18.58.1-microsoft-standard-WSL2
+    original_links: veth
+    original_nat: nftables masquerade
+costs:
+  paper_b_bio_control:
+    e_tx_j_per_byte: 1.0e-07
+    e_cpu_j_per_cycle: 1.0e-09
+    cpu_cycles_per_byte_encrypt_compress: 100
+    cpu_cycles_per_tick_ewma_redirect: 50
+    e_churn_j_per_edit: 5.0
+    e_setup_j_per_setup_edit: 5.0
+    e_llm_j_per_call: 20.0
+    setup_excluded_from_runtime_total: true
+    static_isolation_state_price_j_per_installed_entry_grid:
+    - 0.0
+    - 0.25
+    - 0.5
+    - 0.75
+    - 0.937
+    - 1.0
+    - 1.25
+    - 5.0
+    e_churn_j_per_edit_grid:
+    - 0.0
+    - 0.186
+    - 0.24
+    - 0.25
+    - 0.5
+    - 1.0
+    - 5.0
+    - 10.0
+    - 20.0
+    static_isolation_entries_source: results/m6/m6_exp1_raw.csv:Setup_Edits
+  paper_c_crmr:
+    cpu_watts: 15.0
+    energy_per_lost_request_j: 0.02
+    runtime_h0_energy_scope: partitioner_call_only
+    end_to_end_cpu_note: includes scalar update and is reported separately
+statistics:
+  ci_levels:
+  - 0.9
+  - 0.95
+  bootstrap_draws: 50000
+  bootstrap_seed: 20261231
+  t_interval_df: n_minus_1
+  multiplicity_method: holm
+  published_p_values: unadjusted_nominal
+  new_harness_p_values: paired_t_holm_adjusted_within_family
+  families:
+    bio_primary:
+    - bio_e1_goodput
+    - bio_e2_peak_speed
+    bio_factorial:
+    - bio_interaction_goodput
+    - bio_interaction_fp_edits
+    crmr_baselines:
+    - crmr_ramp_sustained
+    - crmr_ramp_flapping
+    - crmr_ema_sustained
+    - crmr_ema_flapping
+    - crmr_ramp_realized_sustained
+    - crmr_ramp_realized_flapping
+    s1_calibration:
+    - s1_fifo_delivery
+    - s1_fifo_p95
+    - s1_noqueue_delivery
+    - s1_noqueue_p95
+    - s1_queue_effect_delivery
+    - s1_queue_effect_p95
+  tests:
+  - id: bio_e1_goodput
+    dataset: paper_b_m4
+    contrast: m4_oef_minus_static_isolation_legitimate_goodput
+    a: m4_oef
+    b: static_isolation
+    metric: Legitimate_Goodput_CMRO2
+    scale: 100.0
+    unit: percentage_points
+    tost_margin: 2.0
+  - id: bio_e2_peak_speed
+    dataset: paper_b_m4
+    contrast: m4_mkb_minus_m3_surgical_1d_peak_state_change_speed
+    a: m4_mkb
+    b: m3_surgical_1d
+    metric: Peak_State_Change_Speed
+    scale: 1.0
+    unit: state_units/s
+    tost_margin_relative_to_b: 0.1
+  - id: bio_interaction_goodput
+    dataset: paper_b_m4
+    contrast: oef_x_4d_factorial_legitimate_goodput
+    a: m4_combined
+    b: m4_mkb
+    metric: Legitimate_Goodput_CMRO2
+    scale: 100.0
+    unit: percentage_points
+    factorial:
+    - m3_surgical_1d
+    - m4_oef
+    - m4_mkb
+    - m4_combined
+  - id: bio_interaction_fp_edits
+    dataset: paper_b_m4
+    contrast: oef_x_4d_factorial_pre_attack_false_positive_edits
+    a: m4_combined
+    b: m4_mkb
+    metric: False_Positive_Edits
+    scale: 1.0
+    unit: edits
+    factorial:
+    - m3_surgical_1d
+    - m4_oef
+    - m4_mkb
+    - m4_combined
+  - id: crmr_ramp_sustained
+    dataset: paper_c_goal3
+    contrast: linear_ramp_minus_crmr_cdr_sustained
+    a: linear_ramp
+    b: crmr
+    metric: cdr_mean
+    scenario: sustained
+    scale: 1.0
+    unit: percentage_points
+    tost_margin: 2.0
+  - id: crmr_ramp_flapping
+    dataset: paper_c_goal3
+    contrast: linear_ramp_minus_crmr_cdr_flapping
+    a: linear_ramp
+    b: crmr
+    metric: cdr_mean
+    scenario: flapping
+    scale: 1.0
+    unit: percentage_points
+    tost_margin: 5.0
+  - id: crmr_ema_sustained
+    dataset: paper_c_goal3
+    contrast: scalar_ema_minus_crmr_cdr_sustained
+    a: ema_ddmr
+    b: crmr
+    metric: cdr_mean
+    scenario: sustained
+    scale: 1.0
+    unit: percentage_points
+    tost_margin: 2.0
+  - id: crmr_ema_flapping
+    dataset: paper_c_goal3
+    contrast: scalar_ema_minus_crmr_cdr_flapping
+    a: ema_ddmr
+    b: crmr
+    metric: cdr_mean
+    scenario: flapping
+    scale: 1.0
+    unit: percentage_points
+    tost_margin: 5.0
+  - id: crmr_ramp_realized_sustained
+    dataset: paper_c_goal3
+    contrast: crmr_minus_linear_ramp_realized_migration_peak_sustained
+    a: crmr
+    b: linear_ramp
+    metric: max_migrated_flow_fraction
+    scenario: sustained
+    scale: 1.0
+    unit: fraction
+  - id: crmr_ramp_realized_flapping
+    dataset: paper_c_goal3
+    contrast: crmr_minus_linear_ramp_realized_migration_peak_flapping
+    a: crmr
+    b: linear_ramp
+    metric: max_migrated_flow_fraction
+    scenario: flapping
+    scale: 1.0
+    unit: fraction
+  - id: s1_fifo_delivery
+    dataset: s1_calibration
+    contrast: ns3_fifo_minus_python_fifo_packet_delivery
+    a: ns3_fifo
+    b: python_fifo
+    metric: packet_delivery_percent
+    scenario: s1_handover
+    scale: 1.0
+    unit: percentage_points
+    tost_margin: 0.5
+  - id: s1_fifo_p95
+    dataset: s1_calibration
+    contrast: ns3_fifo_minus_python_fifo_p95_delay
+    a: ns3_fifo
+    b: python_fifo
+    metric: one_way_delay_p95_ms
+    scenario: s1_handover
+    scale: 1.0
+    unit: ms
+    tost_margin: 3.0
+  - id: s1_noqueue_delivery
+    dataset: s1_calibration
+    contrast: ns3_fifo_minus_python_queue_free_packet_delivery
+    a: ns3_fifo
+    b: python_noqueue
+    metric: packet_delivery_percent
+    scenario: s1_handover
+    scale: 1.0
+    unit: percentage_points
+    tost_margin: 0.5
+  - id: s1_noqueue_p95
+    dataset: s1_calibration
+    contrast: ns3_fifo_minus_python_queue_free_p95_delay
+    a: ns3_fifo
+    b: python_noqueue
+    metric: one_way_delay_p95_ms
+    scenario: s1_handover
+    scale: 1.0
+    unit: ms
+    tost_margin: 3.0
+  - id: s1_queue_effect_delivery
+    dataset: s1_calibration
+    contrast: python_queue_free_minus_python_fifo_packet_delivery
+    a: python_noqueue
+    b: python_fifo
+    metric: packet_delivery_percent
+    scenario: s1_handover
+    scale: 1.0
+    unit: percentage_points
+    tost_margin: 0.5
+  - id: s1_queue_effect_p95
+    dataset: s1_calibration
+    contrast: python_queue_free_minus_python_fifo_p95_delay
+    a: python_noqueue
+    b: python_fifo
+    metric: one_way_delay_p95_ms
+    scenario: s1_handover
+    scale: 1.0
+    unit: ms
+    tost_margin: 3.0
+  break_even_sweeps:
+    e_churn_j_per_edit_grid:
+    - 0.0
+    - 0.186
+    - 0.24
+    - 0.25
+    - 0.5
+    - 1.0
+    - 5.0
+    - 10.0
+    - 20.0
+    state_j_per_installed_entry_grid:
+    - 0.0
+    - 0.25
+    - 0.5
+    - 0.75
+    - 0.937
+    - 1.0
+    - 1.25
+    - 5.0
+    bootstrap_thresholds:
+    - e_churn_all_arm_break_even
+    - state_price_break_even
+  factorial:
+    baseline: m3_surgical_1d
+    arms:
+    - m3_surgical_1d
+    - m4_oef
+    - m4_mkb
+    - m4_combined
+    contrasts:
+    - legitimate_goodput
+    - pre_attack_false_positive_edits
+    - total_edits
+    - peak_state_change_speed
+frozen_inputs:
+  results/m4/final_benchmark_raw.csv: 731ce442a9477de9d6086d824050a761d88a351887246402ea2f51e94a5d262b
+  results/bio-control-hardening/dual_actuator_runs.csv: 138491e21dee0136f4664deb6497714954c54c6a23aaab8001dae634e30615f4
+  results/bio-control-hardening/equivalence.csv: bbaee256a39372913fb0c772a7590f31b123709b4369864d7fcbf3484b9aa471
+  results/m6/m6_exp1_raw.csv: 8c40f1123042d1b5d656f5ab676854c291b70656ac486487faf9a61afbbd70f3
+  results/bio-control-hardening/factorial_interaction.csv: c12774c741df623e507f29fb0eb2a55d91234c12abdb1bfa98077cc1b0bf7f29
+  results/bio-control-hardening/energy_churn_sensitivity.csv: ae8e135f838dd04c0a083f833019b229be6bfbc8200cb259e6402825fe1305f5
+  results/bio-control-hardening/energy_state_sensitivity.csv: 2fc6df80d6c3a583f61f1c340ba3a6435e0cc1122b40349e0d5b32196c0889c3
+  results/bio-control-hardening/energy_break_even_summary.csv: 12774197e6ddc2584dd7015ba0be30497f2518a1c566c70339a1d94dfd44ccea
+  results/crmr-goal3/baseline_per_seed.csv: c45fc84c0178670da7bafb7408de83f5264ede5c95b3e2417b988a9f02bf26e7
+  figures/crmr_per_seed.csv: 80586dd8332bf54e1d07c55410b791f16e17fee9210eec924354ce4e92185589
+  figures/crmr_v2_energy_summary.csv: 30bd59530a3a602381a589eefdeb15d35755e0d7ad99d24702fbabe25afeefd8
+  figures/crmr_v2_energy_per_cloud.csv: ad4ac46a72a4409ebc01f8cb2b422f8e13df886479044359fa5071f0d2bf0ffb
+  figures/crmr_v2_partition_per_seed.csv: 4ed977af34c4c6c0e08fbe743b718c7e65720386a14380833974c180b2454817
+tiers:
+  tier1_gpu:
+    engine: cupy_cuda_12x
+    device: NVIDIA GeForce RTX 5060
+    execution_status: to_run
+    scope: empirical_bootstrap_and_break_even_sweeps_over_frozen_seed_rows
+  tier2_cpu_ns3:
+    engine: ns-3.49
+    host: WSL2 Ubuntu 26.04, Linux 6.18.58.1-microsoft-standard-WSL2
+    scenario: validation/ns3/s1-multipath-handover.cc
+    seeds: s1_calibration
+    worker_pool_max: 8
+    execution_status: to_run
+  tier3_wireless_sionna:
+    engine: NVIDIA Sionna
+    execution_status: not_run
+    reason: Sionna/TensorFlow not installed; selected calibration has no aerial/orbital
+      channel
+  tier4_linux_kernel:
+    engine: Linux namespaces + veth + nftables
+    execution_status: audit_committed_observations
+    source: validation/real_stack/results/observations.csv
+    rerun_requirement: root on Linux; not executed by this harness

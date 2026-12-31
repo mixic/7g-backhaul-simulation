@@ -1,0 +1,23 @@
+# Hybrid GPU / ns-3 harness environment. Install into a fresh virtualenv:
+#   python -m venv .venv
+#   .venv\Scripts\python -m pip install -r requirements-hybrid.txt
+# Tier 2 additionally needs ns-3.49 and a C++17 toolchain in Linux/WSL.
+numpy==2.6.0
+scipy==1.18.1
+PyYAML==6.0.5
+pyarrow==27.0.0
+simpy==4.1.2
+cupy-cuda12x==14.3.0
+cuda-bindings==12.9.11
+cuda-core==1.3.1
+cuda-pathfinder==1.10.2
+nvmath-python==1.1.0
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cuda-nvrtc-cu12==12.9.86
+nvidia-cuda-runtime-cu12==12.9.79
+nvidia-cufft-cu12==11.4.1.4
+nvidia-curand-cu12==10.3.10.19
+nvidia-cusolver-cu12==11.7.5.82
+nvidia-cusparse-cu12==12.5.10.65
+nvidia-nvjitlink-cu12==12.9.86
+nvidia-nvtx-cu12==12.9.79

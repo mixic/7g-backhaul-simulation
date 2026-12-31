@@ -1540,6 +1540,29 @@ The generic estimator can be used for request rate, throughput, or latency. Cach
 
 The design builds on the thesis's self-scalable CDN direction: observe regional request demand, identify popular content, route requests to regional surrogates, and grow cache capacity as demand changes. See the [architecture note](docs/architecture.md) for the model, assumptions, and limitations.
 
+## Hybrid GPU / ns-3 pre-flight harness
+
+The reproducible multi-tier evaluation harness is in
+[`scenario_schema.yaml`](scenario_schema.yaml),
+[`gpu_sweep_runner.py`](gpu_sweep_runner.py),
+[`ns3_calibration_report.md`](ns3_calibration_report.md) and
+[`parity_audit_summary.md`](parity_audit_summary.md). It freezes the seed,
+TOST-margin, topology and energy/state-price ledger before execution. Tier 1
+runs CuPy bootstrap ensembles on the NVIDIA GPU; Tier 2 runs an 8-process
+ns-3.49 S1 packet calibration on the same 30-seed ledger; Tier 3 (Sionna) is
+recorded as unavailable rather than simulated; Tier 4 audits the committed
+Linux-namespace wire/middlebox evidence. The GPU tier is an empirical
+bootstrap over frozen per-seed outcomes, not a replacement packet simulator.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-hybrid.txt
+.venv\Scripts\python.exe gpu_sweep_runner.py
+```
+
+The ns-3 worker-pool command and the reproduced Tier 1/Tier 2 delta table are
+in [`ns3_calibration_report.md`](ns3_calibration_report.md).
+
 ## Run tests
 
 ```bash

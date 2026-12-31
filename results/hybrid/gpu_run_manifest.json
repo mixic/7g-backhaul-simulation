@@ -1,0 +1,26 @@
+{
+  "bootstrap_draws": 50000,
+  "gpu": {
+    "cupy_version": "14.3.0",
+    "memory_free_bytes": 7372537856,
+    "memory_total_bytes": 8518369280,
+    "name": "NVIDIA GeForce RTX 5060"
+  },
+  "gpu_bootstrap_seconds_total": 2.725081600001431,
+  "outputs": {
+    "break_even_grid.csv": "1d70ed1b9edeb3499a8cb725ac15191ac34fc2102cabffc099c64b35ce2eca53",
+    "break_even_heatmap.svg": "167146f71d1c61fa27f94dd0bc95088835e7dea4ea78e2edc2c49a87e3ed2949",
+    "gpu_bootstrap_draws.parquet": "ab34c399fc83c6e80f07872055fdbb672f2f63a6097fe173717341f3c5f3fb8b",
+    "raw_results.parquet": "9fe746dd6f25cd5defb0377026f59f30fb4ef94c19d0666116f913233f590781"
+  },
+  "runner_sha256": "6ddaa5c2639f4f55976de29d23bea9085476dc037f7ddbeb394efe3deae53134",
+  "s1_sources": {
+    "ns3_s1.csv": "27314c7c45d1e9d7fe5e790fb5e8074d056fd4c2f72fa80d3a882422cf6c5780",
+    "ns3_s1_timing.csv": "eda359bf91c05cb954b8e6781135a1f59266151356ae435699dfbb0b0a2aa286",
+    "python_s1_handover_capacity_weighted_swrr_v01-noqueue.csv": "7f3297a4303ff499d42d441934a2eb77959baa41d49a322521d3d63c43e65cca",
+    "python_s1_handover_capacity_weighted_swrr_v02-fifo.csv": "c253d7b1912aede90db85d52602d2d42fe52ed47b9b3c8bd5f12d684363924bf"
+  },
+  "schema_file_sha256": "7e58f334aedce02c5ac2f8ad5563e62a0d7a72c7f3916878123c548c00d62207",
+  "schema_path": "scenario_schema.yaml",
+  "schema_sha256": "b0486e154f662bbb2d66bde29879b12de8d6743dcdb55b6c33d911507b29bb19"
+}
