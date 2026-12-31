@@ -1039,9 +1039,10 @@ value lies
 on the staircase at every length, so the encryptor's overhead exceeds the stipulation
 by 4 to 16 B, and the excess is a function of `L mod 16` rather than a constant.
 (b) `d(L)`, the wire length of IPIP-inside-WireGuard minus the reverse, for eight
-lengths: +12 B when `L mod 16 = 0` and −4 B otherwise. The sign follows the staircase,
-not the constant, which is why no choice of fixed overhead can make the two orders
-commute. Data: 20 runs per length, identical in every run.
+lengths: +12 B at `L mod 16` in {0, 13, 15} and −4 B at {1, 4, 8, 12}. The frozen
+formula predicts +12 B at residues {0, 13, 14, 15} and −4 B at {1, …, 12}. The sign
+follows the staircase, not the constant, which is why no choice of fixed overhead
+can make the two orders commute. Data: 20 runs per length, identical in every run.
 
 ![Figure 6](../figures/paperA_fig6_decapsulation.pdf){width=100%}
 

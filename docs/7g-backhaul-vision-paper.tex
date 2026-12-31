@@ -557,8 +557,10 @@ with multiple kinds of nodes and relations {[}10{]}.
 
 At time \(t\), define:
 
-\[\mathcal{G}(t) =
-\left(V(t), E(t), \Lambda, \tau(t), \eta(t), \rho(t), \Pi(t)\right),\]
+\[
+\mathcal{G}(t) =
+\left(V(t), E(t), \Lambda, \tau(t), \eta(t), \rho(t), \Pi(t)\right),
+\]
 
 where \(V(t)\) contains typed entities such as devices, links, caches,
 compute sites, and services; \(E(t)\) contains directed relations such
@@ -582,24 +584,28 @@ stale or untrusted information.
 An end-to-end service path \(P\) is admissible only if all required
 predicates hold:
 
-\[\begin{aligned}
+\[
+\begin{aligned}
 \operatorname{Admissible}(P,t) ={}&
   \operatorname{Reachable}(P,t)
   \land \operatorname{CapabilitiesMatch}(P) \\
  &\land \operatorname{PolicyAllows}(P,t)
   \land \operatorname{TrustValid}(P,t) \\
  &\land \operatorname{ResourceFeasible}(P,t).
-\end{aligned}\]
+\end{aligned}
+\]
 
 The predicates cover reachability, compatible service capabilities, data
 residency and authorization, verified identity and telemetry, MTU and
 capacity, and any application deadline or availability requirement. A
 controller could then optimize a declared objective, for example:
 
-\[\min_{x \in \mathcal{F}(t)}
+\[
+\min_{x \in \mathcal{F}(t)}
 \left[
 w_d D(x,t)+w_c C(x,t)+w_e E(x,t)+w_r R(x,t)
-\right],\]
+\right],
+\]
 
 where \(x\) is a set of path, cache, and compute allocations;
 \(\mathcal{F}(t)\) is the set of allocations satisfying the
@@ -742,20 +748,26 @@ Let link \(i\) have utilization \(u_i(t)\), queue delay \(q_i(t)\), loss
 estimate \(\ell_i(t)\), capacity \(c_i\), and base latency \(d_i\). A
 normalized pressure indicator can combine these measurements:
 
-\[p_i(t)=\operatorname{clip}\left(
+\[
+p_i(t)=\operatorname{clip}\left(
 0.70u_i(t)+0.20\frac{q_i(t)}{d_i+q_i(t)+1}
-+0.10\ell_i(t),\,0,\,1\right).\]
++0.10\ell_i(t),\,0,\,1\right).
+\]
 
 For sample interval \(\Delta t\), estimate pressure velocity and
 acceleration:
 
-\[v_i(t)=\frac{p_i(t)-p_i(t-\Delta t)}{\Delta t},\qquad
-a_i(t)=\frac{p_i(t)-2p_i(t-\Delta t)+p_i(t-2\Delta t)}{(\Delta t)^2}.\]
+\[
+v_i(t)=\frac{p_i(t)-p_i(t-\Delta t)}{\Delta t},\qquad
+a_i(t)=\frac{p_i(t)-2p_i(t-\Delta t)+p_i(t-2\Delta t)}{(\Delta t)^2}.
+\]
 
 A transparent baseline forecasts pressure over horizon \(H\):
 
-\[\hat p_i(t+H)=\operatorname{clip}\left(
-p_i(t)+v_i(t)H+\frac{1}{2}a_i(t)H^2,\,0,\,1\right).\]
+\[
+\hat p_i(t+H)=\operatorname{clip}\left(
+p_i(t)+v_i(t)H+\frac{1}{2}a_i(t)H^2,\,0,\,1\right).
+\]
 
 This polynomial is a baseline predictor, not a claim that congestion
 follows a constant-acceleration law. A deployable policy should estimate
@@ -776,8 +788,10 @@ For normalized utilization \(u_i(t)\), estimate its velocity and
 acceleration from samples and forecast utilization over a control
 horizon:
 
-\[\hat{u}_i(t+H)=\operatorname{clip}\left(
-u_i(t)+H\dot{u}_i(t)+\frac{1}{2}H^2\ddot{u}_i(t),0,1\right).\]
+\[
+\hat{u}_i(t+H)=\operatorname{clip}\left(
+u_i(t)+H\dot{u}_i(t)+\frac{1}{2}H^2\ddot{u}_i(t),0,1\right).
+\]
 
 When forecast utilization approaches a configured safety threshold, the
 controller can reserve or activate a secondary medium before the current
@@ -799,11 +813,13 @@ For each eligible path \(r\), define a non-negative score \(s_r\) based
 on capacity, latency, forecast pressure, positive pressure derivatives,
 and operator-configured cost. One illustrative score is:
 
-\[s_r=
+\[
+s_r=
 \frac{C_r}{D_r+\epsilon}
 \frac{\exp[-(\lambda\hat p_r+\mu\max(0,\hat v_r)
 +\nu\max(0,\hat a_r))]}
-{1+\kappa K_r}.\]
+{1+\kappa K_r}.
+\]
 
 Here \(C_r\) is a path capacity estimate, \(D_r\) a latency estimate,
 \(K_r\) normalized cost, and the coefficients are policy parameters that
@@ -835,12 +851,14 @@ likely to be requested. A cache or workload-placement action should be
 evaluated by its expected service benefit, not demand alone. An
 illustrative net benefit for replicating object \(o\) at node \(n\) is:
 
-\[\begin{aligned}
+\[
+\begin{aligned}
 B_{o,n} ={} & \mathbb{E}[\text{miss cost avoided}] \\
             & - \text{replication transfer cost} \\
             & - \text{storage and energy cost} \\
             & - \text{policy and freshness risk}.
-\end{aligned}\]
+\end{aligned}
+\]
 
 Replicate only when \(B_{o,n}\) exceeds a policy threshold and the
 content is authorized, verifiable, fresh, and eligible for that
@@ -2265,6 +2283,17 @@ overflow as the regime of interest. It does not specify the
 state. This section supplies that law and tests it; §16.4 reports where
 measurement contradicts the design intent.
 
+\textbf{Scope of §§16--18: gated, fail-closed overlay.} These sections
+report SimPy-model mechanisms offered as optional overlays, not as
+replacements for standardised protocol functions, fair queueing, or the
+deterministic fallback required by §9. Each mechanism is disabled by
+default and must fail closed to the tested static baseline when its
+gate, observability, or replication evidence is absent. Promotion
+requires independent replication and validation on the target topology.
+The measurements below include partial refutations and dominance by
+simpler controls; they are not deployment recommendations, and none is
+presented as an unverified replacement for a deployed component.
+
 \subsection{16.1 State plane}\label{state-plane}
 
 A node's editable state is the vector
@@ -2527,12 +2556,12 @@ Rate-controlled control & \textbf{74.1 \%} & \textbf{90.1 \%} &
 
 \subsection{17.2 Findings}\label{findings}
 
-\textbf{The hypothesis holds against its stated comparators.} Savant
-rewiring delivers 56.7 \% of the affected name against 22.4 \% for both
-symmetric load balancing and smooth gradient actuation, and it does so
-while keeping system-wide delivery above Baseline A (76.1 \% against
-57.6 \%). Extreme, asymmetric compensation is not without value relative
-to symmetric scaling.
+\textbf{The hypothesis holds against its stated comparators in this
+SimPy model.} Savant rewiring delivers 56.7 \% of the affected name
+against 22.4 \% for both symmetric load balancing and smooth gradient
+actuation, and it does so while keeping system-wide delivery above
+Baseline A (76.1 \% against 57.6 \%). Extreme, asymmetric compensation
+is not without value relative to symmetric scaling.
 
 \textbf{The threshold is real and quantified.} Affected-name delivery is
 an inverted U in the gain: it rises from 50.2 \% at
@@ -2569,12 +2598,21 @@ mechanism does what it claims against symmetric scaling, has a real and
 locatable operating limit, and is dominated by a cheaper smooth
 alternative in this topology.
 
-\section{18. OEF compensation and multidimensional
-baselining}\label{oef-compensation-and-multidimensional-baselining}
+\section{18. OEF compensation and multidimensional baselining (4-D MKB
+variant)}\label{oef-compensation-and-multidimensional-baselining-4-d-mkb-variant}
 
 Two extensions to the surgical controller are tested as pre-registered
 hypotheses in \href{oef-mkb.md}{\texttt{oef-mkb.md}}; both are framed as
 control theory, with the biological language kept strictly as analogy.
+
+These are separate, earlier exploratory results, not the Paper B 30-seed
+protocol; their absolute values differ from Paper B and must not be
+pooled with it. The 4-D MKB trigger here uses
+\texttt{{[}utilisation,\ queue\ delay,\ loss,\ OEF{]}}, whereas Paper
+B's 4-D trigger uses \texttt{{[}CBF,\ OEF,\ Queue,\ Drop{]}}; the two
+4-D results therefore do not test the same vector. Both extensions
+remain disabled by default and fail closed to the scalar/static
+baseline.
 
 \subsection{18.1 The Fick-principle mapping
 (OEF)}\label{the-fick-principle-mapping-oef}

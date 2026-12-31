@@ -43,6 +43,28 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertTrue(checks)
         self.assertTrue(all(c.ok for c in checks), [c.detail for c in checks if not c.ok])
 
+    def test_preflight_interaction_and_energy_bands(self):
+        from tools import trilogy_preflight
+
+        factorial = {
+            row["metric"]: row for row in trilogy_preflight.factorial_interaction_rows(gate.ROOT)
+        }
+        self.assertAlmostEqual(factorial["legitimate_goodput"]["mean_interaction"], -32.6387, places=3)
+        self.assertAlmostEqual(
+            factorial["pre_attack_false_positive_edits"]["mean_interaction"], 175.1333, places=3
+        )
+        energy = trilogy_preflight.bio_energy_sensitivity(gate.ROOT)
+        break_even = {row["quantity"]: row["value"] for row in energy["break_even_rows"]}
+        self.assertAlmostEqual(
+            break_even["E_churn break-even for static to be cheapest of all arms"], 0.243325, places=5
+        )
+        self.assertAlmostEqual(
+            break_even["state/memory-price break-even of static at 5 J/edit"], 0.937269, places=5
+        )
+        self.assertAlmostEqual(
+            break_even["static total when its one-time setup is charged once"], 1989.005, places=2
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

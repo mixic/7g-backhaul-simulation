@@ -36,7 +36,7 @@ metaphor of homeostasis itself. The result is negative, and the negative result 
 contribution. Static isolation is not beaten on goodput under the DDoS
 shockwave: the extraction-fraction (OEF) controller reaches 84.65 % legitimate
 goodput against 86.48 % (paired p = 0.527); the four-dimensional kinematic trigger
-shaves 218.4 against 222.0 units/s of peak burst speed without significance
+reaches 218.4 against 222.0 units/s of peak burst speed without significance
 (p = 0.891); the smoothed-trigger arm issues more edits than the raw trigger
 (7.5 % more in the energy audit, 13 % more in its own campaign). A post-hoc
 equivalence analysis bounds, but does not equate, the two nulls: the OEF–static
@@ -44,11 +44,18 @@ difference has a 95 % paired interval of −7.68 to +4.02 percentage points, so 
 OEF advantage above 4.02 points is ruled out but equivalence at ±2 points fails
 (TOST p = 0.476; the smallest passing margin is 6.69 points). The burst-speed
 difference has a 95 % interval of −57.9 to +50.6 units/s; equivalence at a
-declared ±10 % margin fails and is reached only at a loose 48.7 units/s margin.
+post-hoc ±10 % margin fails and is reached only at a loose 48.7 units/s margin.
+All p-values in this paper, including the TOST results and their margin
+sensitivity rows, are unadjusted nominal values; no FDR or family-wise
+multiplicity correction is applied.
 Running the two biological actuators together cuts goodput to 48.2 %; a
 30-seed instrumented replay traces this to closed-loop self-triggering, with
 175.1 ± 10.5 edits before the attack in the combined arm versus zero in either
-component alone. A queue-occupancy trigger and low-rate continuous and pulsed
+component alone. A post-hoc 2×2 decomposition with the 1-D limiter as the
+neither arm gives a −32.64-point goodput interaction (95 % CI −37.90 to −27.38)
+and a +175.1 false-positive-edit interaction (95 % CI 164.2 to 186.0); it is a
+closed-loop interaction, not two independent factors. A queue-occupancy trigger
+and low-rate continuous and pulsed
 attacks do not reverse the ordering. The
 one arm that does beat static isolation — a mocked LLM stack compiler that cuts
 wire bytes by 42 % — returns $3.3\times10^{-6}$ on energy (60 J inference against
@@ -56,13 +63,17 @@ $2.0\times10^{-4}$ J of transmission savings).
 
 We convert each verdict into a break-even threshold, so the conclusions do not
 rest on stipulated constants. The compiler becomes viable only if inference falls
-below 0.2 mJ per three-call transition (about 0.07 mJ per call). Static isolation
-stays cheapest for any churn cost above about 0.19 J per edit, 27× below the 5 J
-stipulation. The smoothing verdict is independent of the constant, because the arm
-issues more edits, not fewer. The extraction verdict is a null result rather than
-a threshold: its 1.83-point deficit is not significant (p = 0.527), and the
-simulator prices per-flow isolation state at zero, so any real-hardware cost
-advantage for static isolation is smaller than simulated.
+below 0.2 mJ per three-call transition (about 0.07 mJ per call). The smoothing
+verdict is independent of the constant, because the arm issues more edits, not
+fewer. The static-isolation energy verdict is accounting-dependent: under the
+runtime-only accounting used for E5 (setup excluded and per-flow state priced at
+zero), static is cheapest above about 0.24 J per edit, 21× below the 5 J
+stipulation. Charging its 1,071 J one-time setup to a single run gives 1,989 J
+against 1,119 J for OEF at 5 J/edit; a state/memory price above about 0.94 J per
+installed per-flow entry erases the runtime advantage, and the setup amortises
+only after about six 60 s runs. The extraction verdict is a null result rather
+than a threshold: its 1.83-point deficit is not significant (unadjusted
+p = 0.527).
 
 The root cause is structural: discrete packet buffers are zero-sum and
 time-quantised, so continuous biological compensation cannot beat fair-queueing.
@@ -110,7 +121,7 @@ with our stipulated constants can see exactly how far they would have to move.
    1.0 only at end-of-run and is therefore indistinguishable from the stateless
    confound (§5.1).
 3. A break-even analysis that replaces every stipulation-dependent verdict with a
-   threshold: 0.2 mJ per three-call transition for the compiler arm, 0.19 J per
+   threshold: 0.2 mJ per three-call transition for the compiler arm, 0.24 J per
    edit for the churn-cost comparison, and a ratio argument that makes the
    smoothing verdict independent of the constant altogether (§5.4).
 4. A structural explanation, stated as a bound rather than a slogan: a discrete
@@ -121,9 +132,9 @@ with our stipulated constants can see exactly how far they would have to move.
 **What we do not show.** Not that bio-inspired control cannot work in general; not
 that the Fick analogy is useless as a design intuition; not that these numbers
 transfer to real hardware — the simulator baseline prices per-flow isolation state
-at zero, which *favours* the biological arms, so the real margin is smaller than
-the simulated one. §6.2 states these limits as threats to validity, and §6.3 says
-what would change our mind.
+at zero, which *favours* the static baseline; charging that state would narrow the
+simulated gap rather than widen it. §6.2 states these limits as threats to
+validity, and §6.3 says what would change our mind.
 
 ## 2. Background and Related Work
 
@@ -202,7 +213,7 @@ The cost of that baseline matters for the paper's main caveat. Per-flow fair
 queueing is cheap in hardware precisely because its state is a small per-flow
 record and a deficit counter (DRR), or no per-flow state at all in the core (CSFQ
 with edge-labelled flows); the simulator, by contrast, charges *nothing* for it.
-That bias runs in the biological arms' favour, which is why we lean on it in §6.1
+That bias runs in the static baseline's favour, which is why we lean on it in §6.1
 rather than hiding it: if the baseline were charged its real per-flow state, the
 gap between the arms and the baseline would narrow, not widen.
 
@@ -537,8 +548,8 @@ Total   = E_tx + E_cpu + E_churn          (E_setup excluded, §5.4)
 ```
 
 The totals in every table are `E_tx + E_cpu + E_churn`. The one-time setup term is
-charged to the static arm alone — 208 setup edits × 5 J, i.e. 1,071 ± 27 J over the
-30 seeds — while the dynamic arms pay no setup because their first edit is already
+charged to the static arm alone — about 214.2 setup edits × 5 J, i.e. 1,071 ± 27 J
+over the 30 seeds — while the dynamic arms pay no setup because their first edit is already
 counted as churn. §5.4 explains why that asymmetry is the point rather than a
 bookkeeping detail.
 
@@ -664,17 +675,18 @@ it is practically the same. A post-hoc paired analysis of the same 30 seeds
 therefore reports both a 95 % interval and two one-sided tests (TOST). For OEF
 minus static isolation the mean difference is −1.83 pp, with a 95 % interval of
 [−7.68, +4.02] pp. The data rule out an OEF advantage larger than 4.02 pp, but
-TOST at our declared ±2 pp smallest effect of interest fails (p = 0.476): the
+TOST at the post-hoc ±2 pp smallest effect of interest fails (p = 0.476): the
 90 % interval is [−6.69, +3.03] pp, so equivalence is certified only after
 relaxing the margin to 6.69 pp. At ±5 pp it still fails; at ±10 pp it passes
 (p = 0.0039). The second null is wider still: MKB minus the 1-D limiter on peak
 burst speed is −3.66 units/s with a 95 % interval of [−57.89, +50.57] units/s.
-TOST at a declared ±10 % margin (22.20 units/s) fails (p = 0.245); it passes
+TOST at a post-hoc ±10 % margin (22.20 units/s) fails (p = 0.245); it passes
 only at a margin of 48.72 units/s, about 22 % of the 1-D mean. Thus the paper
 does not claim that either controller is operationally equivalent to its
 baseline. It claims the narrower and fully supported statement: these data do
 not establish the claimed advantage, and they bound how large an undetected
-advantage could be. The complete generated table is
+advantage could be. These p-values are unadjusted nominal values; no
+multiplicity correction was applied. The complete generated table is
 [`results/bio-control-hardening/report.md`](../results/bio-control-hardening/report.md).
 
 **Table 5. Legitimate goodput over the shock window, 30 paired seeds (mean ± 95 %
@@ -755,7 +767,24 @@ Hann-windowed periodogram finds only slow components: the pre-attack peak is at
 a sustained fast oscillation at one frequency. Relative to MKB alone, adding OEF
 lowers goodput by 32.60 pp (95 % CI [−37.85, −27.35]). A negative result about
 one controller therefore becomes a *positive* result about decomposition: the
-two controllers are not composable, and the interaction is measurable.
+two controllers are not composable; the interaction is statistically measurable
+and mechanistically attributable to closed-loop self-triggering.
+
+That interaction is reported directly, rather than left implicit in the
+combined-minus-component contrasts. In a post-hoc 2×2 decomposition with the
+1-D limiter as the neither arm, the additive-scale goodput interaction is
+`(combined − 4-D) − (OEF − 1-D) = −32.64 pp` (95 % t interval −37.90 to
+−27.38, paired p = 2.3e-13). The pre-attack false-positive-edit interaction is
+`combined − 4-D − OEF + 1-D = +175.1` (95 % t interval 164.2 to 186.0,
+p = 1.7e-24; the normal-approximate marginal interval is ±10.5). The total-edit
+interaction is +218.4 (95 % t interval 192.8 to 244.0), and the peak-speed
+interaction is +165.9 state-units/s (95 % t interval 112.1 to 219.8). Because
+OEF alone is nearly identical to the 1-D limiter (84.65 % vs 84.61 %), the
+goodput interaction is almost the combined-minus-4-D contrast; that equivalence
+is a measured result, not an assumption. The statistical interaction is a
+decomposition of a closed loop, not evidence of two independent mechanisms.
+The generated rows are in
+[`results/bio-control-hardening/factorial_interaction.csv`](../results/bio-control-hardening/factorial_interaction.csv).
 
 **Alternative input and weaker attacks.** A queue-occupancy-driven OEF uses the
 same actuator and governor but replaces the CBF deficit with the node's queued
@@ -901,7 +930,7 @@ compiler and energy campaigns and the constants of §4.5.
 |---|---|---|---|
 | E3 smoothing energy | any `E_churn > 0` (ratio) | the constant cancels | **robust** |
 | E4 compiler repayment | $\Delta\text{wire} > 600$ MB per 3 calls, or inference < 0.198 mJ | ~5 orders of magnitude | robust to ordinary changes |
-| E5 static cheapest | `E_churn > 0.186 J` | 27× below the 5 J stipulation | **robust** |
+| E5 static cheapest | `E_churn > 0.243 J` (all arms; 0.186 vs 4-D alone) | 21× below the 5 J stipulation | accounting-dependent |
 | E7 compiler vs greedy | must beat the canonical order | the mock never does | property of the mock |
 | E6 detector | any churn cost | worse on both axes | **robust** |
 
@@ -925,23 +954,75 @@ region is where inference is cheaper than the transmission it saves. The x-axis 
 logarithmic and the y-axis is symmetric-log, so both the crossing and the
 five-decade gap are visible in one frame.
 
-**E5: static isolation is cheapest.** Per seed, static isolation transmits 918.2 J
-and the 4-D trigger 909.3 J with 47.9 edits; static wins iff the churn cost
-exceeds `(918.2 − 909.3)/47.9 = 0.186 J` per edit. The stipulation is 5 J, so the
-verdict holds for any plausible edit cost — it would reverse only if a surgical
-edit cost less than about a fifth of a joule. Figure 4 is the same statement as a
-decomposition: the dynamic arms transmit *slightly fewer* bytes (the isolation
-edit reduces attack delivery) and pay 211–258 J of churn to do it.
+**E5: static isolation is cheapest under the stated accounting.** Per seed, static
+isolation transmits 918.2 J and the 4-D trigger 909.3 J with 47.9 edits. Against
+the 4-D trigger alone, static wins iff the churn cost exceeds
+`(918.2 − 909.3)/47.9 = 0.186 J` per edit. That is not the binding comparison:
+OEF transmits 907.9 J with 42.2 edits, so requiring static to beat *every*
+dynamic arm raises the threshold to `(918.2 − 907.9)/42.2 = 0.243 J` per edit,
+about 21× below the 5 J stipulation. The stipulation is 5 J, so the frozen E5
+verdict is confirmed under the paper's runtime-only accounting. It is not an
+unconditional claim: the accounting excludes static's one-time setup and prices
+its per-flow state at zero (Tables 9a and 9b).
+
+**Table 9a. Churn-cost sensitivity at the frozen constants (mean J per 60 s run;
+setup excluded, state priced at zero).** OEF is the nearest dynamic arm at every
+listed point after the crossover. At 0.24 J/edit static is still 0.14 J above OEF;
+the crossover is 0.2433 J/edit.
+
+| `E_churn` (J/edit) | Static runtime (J) | Nearest dynamic arm | Dynamic total (J) | Static cheapest? |
+|---:|---:|---|---:|---|
+| 0.00 | 918.2 | OEF | 907.9 | no |
+| 0.186 | 918.2 | OEF | 915.8 | no |
+| 0.24 | 918.2 | OEF | 918.0 | no |
+| 0.25 | 918.2 | OEF | 918.5 | yes |
+| 1.00 | 918.2 | OEF | 950.1 | yes |
+| 5.00 | 918.2 | OEF | 1,118.9 | yes |
+| 10.00 | 918.2 | OEF | 1,329.9 | yes |
+
+**Table 9b. State/memory-price sensitivity for the static arm.** The price `m` is
+charged per installed per-flow entry over the run; the static arm installs
+214.2 entries on average. Setup is excluded here, and the comparison point is
+the nearest dynamic arm, OEF, at 5 J/edit (1,118.9 J).
+
+| `m` (J per entry per run) | Static total (J) | Static cheaper than OEF? |
+|---:|---:|---|
+| 0.000 | 918.2 | yes |
+| 0.250 | 971.7 | yes |
+| 0.500 | 1,025.3 | yes |
+| 0.750 | 1,078.8 | yes |
+| 0.937 | 1,118.8 | yes (tie) |
+| 1.000 | 1,132.3 | no |
+| 5.000 | 1,989.0 | no |
+
+The zero-state-price convention is therefore not innocuous. A price of about
+0.94 J per installed per-flow entry erases static's runtime advantage at the
+5 J/edit stipulation. If static's 1,071 J one-time setup is charged to the same
+60 s run instead of being amortised, its total is 1,989.0 J against 1,118.9 J
+for OEF; the setup-inclusive crossover is 25.6 J/edit, not 0.24 J/edit. At the
+frozen 5 J/edit, static's 200.7 J runtime advantage over OEF would need about
+5.3 runs to repay the setup, so the E5 verdict holds for a long-lived deployment
+and fails for a one-shot run under setup-inclusive accounting. The generated
+bands are in
+[`results/bio-control-hardening/energy_churn_sensitivity.csv`](../results/bio-control-hardening/energy_churn_sensitivity.csv),
+[`energy_state_sensitivity.csv`](../results/bio-control-hardening/energy_state_sensitivity.csv)
+and [`energy_break_even_summary.csv`](../results/bio-control-hardening/energy_break_even_summary.csv).
+
+Figure 4 is the same statement as a decomposition: the dynamic arms transmit
+*slightly fewer* bytes (the isolation edit reduces attack delivery) and pay
+211–258 J of churn to do it, while static's one-time setup is reported
+separately.
 
 ![Figure 4](../figures/paperB_fig6_energy_audit.pdf){width=100%}
 
 **Figure 4.** Stipulated energy over the 60 s run, decomposed into transmission,
 processing and churn, for the four arms of the energy audit. The static baseline's
-entire cost is transmission: it pays no runtime churn, and that is the whole source
-of its advantage. The bars show the summed `E_tx + E_cpu + E_churn`; the one-time
-setup term is charged to the static arm only (1,071 ± 27 J, 208 setup edits × 5 J)
-and is excluded from these totals, because the dynamic arms have no setup edits to
-charge. This figure is drawn from a different seed set than Table 5 (§4.6); the two
+entire runtime cost is transmission: it pays no runtime churn, and that is the
+source of its runtime advantage. The bars show the summed
+`E_tx + E_cpu + E_churn`; the one-time setup term is charged to the static arm
+only (1,071 ± 27 J, about 214.2 setup edits × 5 J) and is excluded from these
+totals, because the dynamic arms have no setup edits to charge. This figure is
+drawn from a different seed set than Table 5 (§4.6); the two
 are never combined into a single statistic. Data: 30 paired seeds per arm, charged
 term by term.
 
@@ -1086,7 +1167,8 @@ counted. Of the seven frozen expectations, five are refuted outright — E1 (the
 extraction fraction on goodput), E2 (the peak-burst cap), E3 (smoothing on energy),
 E6 (the dual-band detector) and E7 (the compiler against greedy) — one is
 stipulation-dependent but five orders of magnitude from its threshold (E4), and one
-is confirmed and uninteresting (E5: static isolation is cheapest). The negative result is not a tuning
+is confirmed only under the setup-excluded, zero-state-price accounting (E5:
+static isolation is cheapest in runtime energy). The negative result is not a tuning
 failure: the extraction trigger's input is miscalibrated by a physical fact (a
 flood raises total delivered throughput), and the 4-D trigger's actuator is the
 same discrete edit as its baseline, so it has nothing left to vary.
@@ -1095,8 +1177,8 @@ same discrete edit as its baseline, so it has nothing left to vary.
 general. Not that the Fick analogy is useless as a design intuition. Not that these
 numbers transfer to real hardware: the SimPy baseline prices the per-flow WFQ
 state that real hardware must pay — per-flow queues, hashing, decrementing timers
-— at zero, which *favours* the biological arms, so the real margin is smaller than
-the simulated one. The result bounds this model, not the paradigm.
+— at zero, which *favours* the static baseline; charging that state would narrow
+the simulated gap. The result bounds this model, not the paradigm.
 
 **What would change our mind.** A controller that acts on admission (attacking the
 zero-sum property directly), or one evaluated on a workload where a flood *does*
@@ -1117,7 +1199,7 @@ reality (it has no burst absorption), and we cannot say which effect dominates.
 The mitigation is structural: every claim is a *comparison between arms inside the
 same model*, so a systematic simulator bias would have to be arm-dependent to
 change a verdict, and the one arm-dependent cost we can identify — free per-flow
-state — is priced in favour of the arm that lost.
+state — is priced in favour of the static baseline that won.
 
 A second simulator threat is discrete-event ordering: ties between simultaneous
 events are broken by insertion order, and the arms issue different numbers of
@@ -1131,8 +1213,12 @@ least likely to be manufactured by event-ordering artefacts.
 The three constants of §4.5 — 1e-7 J per byte, 5 J per edit and 20 J per call of
 inference — are modelling choices, not measurements. Section 5.4 is the mitigation,
 and it is a real one: the smoothing verdict is a *ratio* and cancels the constant
-entirely; the static-isolation verdict survives down to 0.186 J/edit, 27× below the
-stipulation; the compiler verdict is five orders of magnitude from its threshold.
+entirely; the static-isolation verdict survives down to 0.243 J/edit against every
+dynamic arm, 21× below the stipulation, under the setup-excluded accounting; the
+compiler verdict is five orders of magnitude from its threshold. The E5 result is
+not invariant to charging the static arm's one-time setup or its per-flow state:
+those cases are the bands of Tables 9a and 9b and are not hidden behind the
+stipulation-only break-even.
 The verdict that is *not* protected is any claim about absolute energy in joules —
 918.2 J for static isolation is a number produced by a formula, and a reader should
 treat it as a comparison, not as a measurement of a deployed system.
@@ -1151,18 +1237,23 @@ difficulty, not a representative sample of it.
 #### 6.2.4 Statistical and multiplicity threats
 
 Five arms × several metrics produce many pairwise tests; we report the
-pre-registered comparisons and label the rest as descriptive. The two headline
-nulls (p = 0.527, p = 0.891) remain non-rejections. The post-hoc TOST reported in
-§5.1.1 does not rescue them: equivalence at the declared ±2 pp margin fails for
+pre-registered comparisons and label the rest as descriptive. No FDR, Holm,
+Bonferroni or other family-wise multiplicity correction is applied: the
+reported p-values, including TOST and its margin-sensitivity rows, are unadjusted
+nominal values. The two headline nulls (p = 0.527, p = 0.891) remain
+non-rejections. The post-hoc TOST reported in
+§5.1.1 does not rescue them: equivalence at the post-hoc ±2 pp margin fails for
 OEF (the observed paired 95 % CI is [−7.68, +4.02] pp), and equivalence at a
 ±10 % burst-speed margin fails for MKB. TOST passes only at the wider margins of
 6.69 pp for OEF and 48.72 units/s for MKB. With 30 seeds a true 2 pp advantage
 could be missed; that remains a real limitation of the design. What the added
 bounds establish is finite: no advantage larger than 4.02 pp (for OEF goodput)
 or 57.89 units/s (for a lower MKB burst speed) remains compatible with the data
-at the 95 % level. They do not establish practical equivalence. The declared
+at the 95 % level. They do not establish practical equivalence. The post-hoc
 margins and all sensitivity rows were chosen after observing the frozen results
-and are labelled exploratory, not pre-registered.
+and are labelled exploratory, not pre-registered. A multiplicity correction
+would not turn either non-rejection into a rejection; it could only weaken the
+exploratory TOST sensitivity rows that pass at the widest margins.
 
 #### 6.2.5 Construct validity of "bio-inspired", and whose controller was tested
 
@@ -1211,7 +1302,7 @@ goodput. The latter is a closed-loop failure: actuator motion causes 175 false
 pre-attack edits, not a mysterious interaction between two independent arms.
 Equivalence bounds are explicit and do not rescue the nulls: at most 4.02 pp of
 OEF goodput advantage and 57.89 units/s of MKB burst-speed reduction remain
-compatible with the 95 % intervals; TOST fails at the declared practical
+compatible with the 95 % intervals; TOST fails at the post-hoc practical
 margins. The one arm that does reduce wire bytes — the mocked stack compiler, by
 42 % — returns three parts in a million on energy. The negative result is the
 contribution, and it is a result about the *input* of the controllers, not their
@@ -1225,7 +1316,8 @@ law can do is re-label whose packets are dropped, which is exactly what the stat
 fair-queueing baseline already does at a fraction of the compute. The measured
 consequence is 136× the per-tick CPU for no measurable burst reduction. We convert
 each verdict into a threshold — 0.2 mJ per three-call transition for the compiler,
-0.19 J per edit for the churn comparison, a constant-free ratio for the smoothing
+0.24 J per edit for the churn comparison under the setup-excluded accounting, a
+constant-free ratio for the smoothing
 arm — so that a reader who rejects our stipulated constants can still see how far
 they would have to move to change the answer.
 
@@ -1434,4 +1526,3 @@ analogy is not sufficient to beat it.
   doi     = {10.1073/pnas.1708274114}
 }
 ```
-

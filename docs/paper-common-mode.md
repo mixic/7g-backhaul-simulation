@@ -110,9 +110,11 @@ controlled.
    written before coding, with a published URL for every entry. It anchors the
    model's central assumption in public evidence and bounds its external validity;
    it is descriptive, not inferential.
-4. **A design rule.** A four-question checklist, derived from the model's four
-   incompletenesses, that a deployment can apply to its own architecture before
-   placing one layer inside another.
+4. **A deployment gate for common-mode resilience.** Tenant isolation,
+   SRLG-disjoint multipath and a tested local fallback are complements in this
+   model, not substitutes. A boundary without local capacity is a partition, and
+   multipath over one conduit is not diversity. These are model-derived
+   conditions, not a general layering theorem.
 
 **What we do not claim.** This is not a measurement of AWS, Azure, Google Cloud,
 Cloudflare or any production network. The current-cloud architectures in Table 1
@@ -1258,16 +1260,15 @@ validity rather than validating it. Four criteria in the model are exact and car
 zero-width intervals; they are statements about the model, not about a network.
 Security is not evaluated.
 
-The practical reading is a band and a checklist. In our model the hybrid
+The practical reading is a band and a dependency boundary. In our model the hybrid
 architecture is justified only at efficiencies at or above 0.848, because below
 that point the boundary's normal-operation cost exceeds the ceiling the study
 fixes; no upper edge of the band exists in the committed tables. Before placing
-one layer inside another, a deployment should ask whether the outer layer's length
-function quantises, whether any value the receiver recomputes depends on a field a
-middlebox may rewrite, whether the receiver keys state on a field the path can
-collide, and whether the decapsulator combines an outer value with an inner one. A
-"yes" to any of the four means the ordering must be tested on the target
-deployment, not assumed. The next empirical step is a measured failure-rate input
+one layer inside another, a deployment should treat tenant isolation,
+SRLG-disjoint multipath and tested local fallback as complements, and should not
+read a boundary without local capacity as isolation or a shared conduit with three
+paths as diversity. These are model-derived conditions, not a general theorem
+about protocol layering. The next empirical step is a measured failure-rate input
 for one real deployment; the model is built so that such an input replaces a
 stipulated prior without changing anything else.
 

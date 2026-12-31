@@ -190,10 +190,16 @@ than the simulated one.
 
 **Stipulated-constant sensitivity.** Because the verdicts compare stipulated costs, we
 restate them as break-even thresholds (see [`break-even-analysis.md`](break-even-analysis.md)).
-H11 holds for any churn cost above ≈0.19 J/edit (27× below the 5 J stipulation); H9 is
-independent of the constant (the EWMA arm issues 7.5 % more edits); H10 breaks even only
-if a flow saves ≈600 MB of wire per three-call transition. The verdicts therefore hold
-across a wide range of stipulations, not only the stated ones.
+Against the 4-D MKB arm alone, H11 breaks even at 0.186 J/edit; because OEF is the
+nearest dynamic arm, the all-arm threshold is 0.243 J/edit, about 21× below the 5 J
+stipulation. H11 holds only under the setup-excluded, zero-state-price accounting:
+charging the static arm's 1,071 J one-time setup to one run gives 1,989 J against
+1,119 J for OEF at 5 J/edit, and a state/memory price above 0.937 J per installed
+per-flow entry erases static's runtime advantage. These bands are in Paper B's
+`results/bio-control-hardening/energy_*.csv`. H9 is independent of the constant
+(the EWMA arm issues 7.5 % more edits); H10 breaks even only if a flow saves
+≈600 MB of wire per three-call transition. H9 and H10 therefore hold across a wide
+range of stipulations; H11 does so only under the accounting just stated.
 
 **ns-3 cross-validation (done).** The transmission-byte arithmetic (the ns-3-measurable
 part of H10) was re-derived independently in `validation/ns3/m6-energy-transition.cc` and

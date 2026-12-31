@@ -1,0 +1,5 @@
+metric,unit,baseline,n,mean_interaction,ci95_low,ci95_high,p_two_sided,definition
+legitimate_goodput,percentage_points,m3_surgical_1d,30,-32.638693333333336,-37.90117782894118,-27.376208837725493,2.3254203296932055e-13,combined - 4-D-only - OEF-only + 1-D limiter
+pre_attack_false_positive_edits,edits,m3_surgical_1d,30,175.13333333333333,164.22306194411226,186.0436047225544,1.72973208914919e-24,combined - 4-D-only - OEF-only + 1-D limiter
+total_edits,edits,m3_surgical_1d,30,218.4,192.76160388012983,244.03839611987019,6.662333804503982e-17,combined - 4-D-only - OEF-only + 1-D limiter
+peak_state_change_speed,state_units/s,m3_surgical_1d,30,165.92000000000002,112.05646311008924,219.7835368899108,7.016161460864202e-07,combined - 4-D-only - OEF-only + 1-D limiter

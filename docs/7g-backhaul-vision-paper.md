@@ -1584,6 +1584,16 @@ regime of interest. It does not specify the **control law** that maps those
 observations to changes in network state. This section supplies that law and
 tests it; §16.4 reports where measurement contradicts the design intent.
 
+**Scope of §§16–18: gated, fail-closed overlay.** These sections report
+SimPy-model mechanisms offered as optional overlays, not as replacements for
+standardised protocol functions, fair queueing, or the deterministic fallback
+required by §9. Each mechanism is disabled by default and must fail closed to
+the tested static baseline when its gate, observability, or replication
+evidence is absent. Promotion requires independent replication and validation on
+the target topology. The measurements below include partial refutations and
+dominance by simpler controls; they are not deployment recommendations, and
+none is presented as an unverified replacement for a deployed component.
+
 ### 16.1 State plane
 
 A node's editable state is the vector `S = (alpha, queue policy, FIB overrides)`,
@@ -1758,7 +1768,7 @@ other name, and "spillover" is the throughput change at the neighbours of every
 
 ### 17.2 Findings
 
-**The hypothesis holds against its stated comparators.** Savant rewiring
+**The hypothesis holds against its stated comparators in this SimPy model.** Savant rewiring
 delivers 56.7 % of the affected name against 22.4 % for both symmetric load
 balancing and smooth gradient actuation, and it does so while keeping system-wide
 delivery above Baseline A (76.1 % against 57.6 %). Extreme, asymmetric
@@ -1793,11 +1803,18 @@ The paradigm is therefore not wrong so much as locally mis-scoped: the mechanism
 does what it claims against symmetric scaling, has a real and locatable operating
 limit, and is dominated by a cheaper smooth alternative in this topology.
 
-## 18. OEF compensation and multidimensional baselining
+## 18. OEF compensation and multidimensional baselining (4-D MKB variant)
 
 Two extensions to the surgical controller are tested as pre-registered
 hypotheses in [`oef-mkb.md`](oef-mkb.md); both are framed as control theory, with
 the biological language kept strictly as analogy.
+
+These are separate, earlier exploratory results, not the Paper B 30-seed
+protocol; their absolute values differ from Paper B and must not be pooled with
+it. The 4-D MKB trigger here uses `[utilisation, queue delay, loss, OEF]`,
+whereas Paper B's 4-D trigger uses `[CBF, OEF, Queue, Drop]`; the two 4-D
+results therefore do not test the same vector. Both extensions remain
+disabled by default and fail closed to the scalar/static baseline.
 
 ### 18.1 The Fick-principle mapping (OEF)
 

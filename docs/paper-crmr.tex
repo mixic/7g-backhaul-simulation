@@ -65,8 +65,9 @@ zero-dimensional persistent homology is the single-linkage partition; across
 all 951 phase-active Vietoris--Rips epochs on the 30 evaluation seeds the
 one-dimensional Betti number is zero. Replacing the runtime H$_0$ computation
 by an equivalent union--find threshold graph reproduces every partition exactly
-and lowers the estimated control-loop energy by $33\times$, from $3.30$\,J to
-$0.10$\,J per sustained run. An exploratory $\omega,\zeta$ sweep finds that a
+and lowers the estimated partitioner-kernel runtime energy by $33\times$, from
+$3.30$\,J to $0.10$\,J per sustained run; the end-to-end modeled CPU, including
+the scalar update, is $0.11$--$0.14$\,J. An exploratory $\omega,\zeta$ sweep finds that a
 faster rotation does not recover the flapping loss; more damped settings are
 non-dominated. Exploratory adversarial tests expose the security boundary:
 with legitimate-like jitter or thousand-flow low-rate bots, CRMR's attack-flow
@@ -601,7 +602,7 @@ The energy consequence is large. A sequential microbenchmark timed 92 real
 phase-active clouds (39 sustained, 53 flapping), seven interleaved repeats per
 kernel. A V2 H$_0$ call takes $0.48$\,ms against $16.0$\,ms for V1 ripser;
 including the measured number of calls per run and the stipulated 15\,W CPU
-power, the runtime cost falls from $3.30$ to $0.10$\,J per sustained run and
+power, the partitioner-kernel runtime cost falls from $3.30$ to $0.10$\,J per sustained run and
 from $4.33$ to $0.13$\,J per flapping run, a $33\times$ reduction
 (Fig.~\ref{fig:partition-energy}). The offline H$_1$ audit is not free, but it
 is not a per-decision cost and is not charged to the online loop. k-means is
@@ -611,10 +612,11 @@ simple DBSCAN costs about $1.3\times$ the union--find kernel.
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.82\linewidth]{crmr_v2_partition_energy.pdf}
-\caption{Sequential runtime energy per CRMR run (derived from measured
-per-call time, mean calls per run, and the stipulated 15\,W). The V1 ripser
-path is the expensive upper bar; the equivalent H$_0$ union--find is the
-cheapest and matches it exactly. Log scale.}
+\caption{Sequential partitioner-kernel runtime energy per CRMR run (derived
+from measured per-call time, mean calls per run, and the stipulated 15\,W;
+excludes the scalar update and other control-loop work). The V1 ripser path is
+the expensive upper bar; the equivalent H$_0$ union--find is the cheapest and
+matches it exactly. Log scale.}
 \label{fig:partition-energy}
 \end{figure}
 
@@ -1261,7 +1263,7 @@ harmless, so an attacker must use unique names. The fabric assumes a healthy
 replica; if all instances are attacked there is nowhere to move traffic. Energy
 is CPU time at a stipulated 15\,W and 0.02\,J per prevented loss, not a power
 meter measurement; the break-even is reported so the verdict can be recomputed.
-The lightweight kernel reduces the online energy by $33\times$, while the
+The lightweight kernel reduces the online H$_0$-kernel energy by $33\times$, while the
 offline H$_1$ audit still uses ripser and is not free. The controller gains were
 frozen from a pilot, not optimised; the V2 frontier is post hoc and no new
 default is confirmed. The signal sigmoid slope written in the submitted

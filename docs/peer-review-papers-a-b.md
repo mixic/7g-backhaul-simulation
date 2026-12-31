@@ -209,8 +209,8 @@ are reported rather than the flattering one.
 The energy model wrote `Total = E_tx + E_cpu + E_churn + E_setup`, but the committed
 `Total_Energy_J` is `E_tx + E_cpu + E_churn`. A first draft of the new energy figure
 stacked all four terms and produced a 1,900 J bar for an arm whose headline is
-918 J. Setup is charged to the static arm only (208 setup edits × 5 J = 1,071 ± 27 J);
-the dynamic arms have none.
+918 J. Setup is charged to the static arm only (about 214.2 setup edits × 5 J =
+1,071 ± 27 J); the dynamic arms have none.
 
 **Fix applied.** §4.5 defines the four terms and states that totals exclude setup,
 with the per-arm setup figures; the figure annotation now reads "1,071 ± 27 J for the

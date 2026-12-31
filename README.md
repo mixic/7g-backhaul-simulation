@@ -663,8 +663,9 @@ See [`results/crmr-goal3/report.md`](results/crmr-goal3/report.md) and
 the fixed-scale H0 partition is single linkage, and across all 951 phase-active
 manifold epochs on the 30 seeds the V1 ripser labels are identical to a
 lightweight union–find threshold graph (β1 = 0 in all 951). Replacing the
-runtime ripser call cuts estimated control-loop energy by 33× (3.30 → 0.10 J
-per sustained run). DBSCAN minPts=1 is identical; DBSCAN minPts=4 and k-means
+runtime ripser call cuts estimated partitioner-kernel energy by 33× (3.30 →
+0.10 J per sustained run; the end-to-end modeled CPU including the scalar
+update is 0.11–0.14 J). DBSCAN minPts=1 is identical; DBSCAN minPts=4 and k-means
 (with oracle k=β0) give no material gain. An exploratory ω∈{1,3,6,10} rad/s ×
 ζ∈{0.5,1,2} sweep finds that faster rotation does not recover the flapping CDR
 (ω=10 gives peak churn 1.00), while slower/more damped cells are

@@ -4,32 +4,32 @@
   "post": "docs/PUBLIC-SUMMARY-0.3.0.md",
   "artifact_snapshot": {
     "repository": "https://github.com/mixic/7g-backhaul-simulation",
-    "commit": "db9c359e0bb5735a33786299699c78d28c43422c"
+    "revision": "trilogy-preflight-0.3.0"
   },
   "pdfs": [
     {
       "path": "docs/paper-layering-testbed.pdf",
-      "sha256": "9254766868726e1f0cfadf05050147896e65e1095ea243e1f68c9bd413c5e1ae",
-      "bytes": 341221,
+      "sha256": "b8a125d33805a0b2d7112bc4d4323f1b0794fa6ffe5c12497536a43f248a25ee",
+      "bytes": 339859,
       "paper": "A",
       "title": "When Do Protocol Layers Commute? A Pre-Registered, Cross-Fidelity Study of Encapsulation Ordering",
-      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/db9c359e0bb5735a33786299699c78d28c43422c/docs/paper-layering-testbed.pdf"
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-layering-testbed.pdf"
     },
     {
       "path": "docs/paper-bio-control-limits.pdf",
-      "sha256": "480d669b294803df237732ffefef358049785c3e9f8a4bef70217cf8a37b2028",
-      "bytes": 329041,
+      "sha256": "2cc47ab63c13dbce0761b2b44414065575d1115e1a844ddfc8674b6c92b66cf9",
+      "bytes": 333510,
       "paper": "B",
       "title": "Why Fair-Queueing Beats the Fick Principle",
-      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/db9c359e0bb5735a33786299699c78d28c43422c/docs/paper-bio-control-limits.pdf"
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-bio-control-limits.pdf"
     },
     {
       "path": "docs/paper-crmr.pdf",
-      "sha256": "7e3863206b170e15b5f381a9111295eb8523aa2dacf74e6deee346d6edcaa881",
-      "bytes": 662122,
+      "sha256": "d074e29822959633e29f025ddbb37c9092983e1e33189e6ab315b771c976370a",
+      "bytes": 742115,
       "paper": "C",
       "title": "Complex-Rotation Manifold Routing",
-      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/db9c359e0bb5735a33786299699c78d28c43422c/docs/paper-crmr.pdf"
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-crmr.pdf"
     }
   ],
   "frozen_protocols": [
@@ -109,11 +109,46 @@
       "role": "P1-P7 model, SimPy and Linux verdict rows"
     },
     {
+      "path": "validation/layering/results/model_observations.csv",
+      "sha256": "942785bf66dd5343d2f3ba771e61ffe464863968d073fa2866a67b0d36acb6dd",
+      "bytes": 2465128,
+      "paper": "A",
+      "role": "P1-P7 executable-model observations"
+    },
+    {
+      "path": "validation/layering/results/simpy_observations.csv",
+      "sha256": "963d266994e455d3a433c07836ac58fb9c179bd59f97450821771cdb2aa7a948",
+      "bytes": 2429632,
+      "paper": "A",
+      "role": "P1-P7 SimPy observations"
+    },
+    {
+      "path": "validation/layering/results/linux_observations.csv",
+      "sha256": "68f9501792c24f86f0aa202176d3c5d6db4e0cba7c3e3ce8ef3f23eea207715c",
+      "bytes": 83175,
+      "paper": "A",
+      "role": "P1-P7 Linux-namespace observations"
+    },
+    {
       "path": "validation/real_stack/results/verdicts.csv",
       "sha256": "232237bfaba4a75e6a80233522653ea3a2d8834a11580052ab4da583e994d9b9",
       "bytes": 990,
       "paper": "A",
       "role": "P8-P12 real-stack verdict rows"
+    },
+    {
+      "path": "validation/real_stack/results/observations.csv",
+      "sha256": "ace48af9ebc1a11287b10d996483e005ce8d93e9b84f07e271e7d31aa7f52180",
+      "bytes": 279696,
+      "paper": "A",
+      "role": "P8-P12 raw delivery, wire-length and counter rows (AH/NAT and P10)"
+    },
+    {
+      "path": "validation/real_stack/results/environment.txt",
+      "sha256": "3b8091ec2847bdf9e35b0e15a873f3526a566002a4a60036df1ae9a2c86b2648",
+      "bytes": 528,
+      "paper": "A",
+      "role": "WSL2 kernel and tool versions for the original real-stack run"
     },
     {
       "path": "validation/round2/results/verdicts.csv",
@@ -123,6 +158,20 @@
       "role": "P13-P16 verdict rows"
     },
     {
+      "path": "validation/round2/results/observations.csv",
+      "sha256": "94c7e1473adc9679853011531f4f297d6b867198d463bd7c74ea7f363d9a5893",
+      "bytes": 364203,
+      "paper": "A",
+      "role": "P13-P16 raw observation rows"
+    },
+    {
+      "path": "validation/round2/results/calibration.md",
+      "sha256": "8abf0bdb998e1f4ff7cd2d0c82806766c2283be62bfe149b45ff8b4ed253fb28",
+      "bytes": 600,
+      "paper": "A",
+      "role": "round-2 Brier credences and outcomes"
+    },
+    {
       "path": "validation/round3/results/verdicts.csv",
       "sha256": "525ab97c9377a60c54c02838905bc79177d3cfa1cd59e18b70d7adf44b67acc9",
       "bytes": 383,
@@ -130,25 +179,81 @@
       "role": "P17 verdict rows"
     },
     {
+      "path": "validation/round3/results/observations.csv",
+      "sha256": "dd14e58e3d6d5cbfddbd483976162a9eeb88f3ba39b280fb47251647dce9cab4",
+      "bytes": 90696,
+      "paper": "A",
+      "role": "P17 raw observation rows"
+    },
+    {
+      "path": "validation/round3/results/calibration.md",
+      "sha256": "6fc09957f5fe0e67c6efa18ea768cc8638291ca96d5add8df58f6aa71c1468f4",
+      "bytes": 239,
+      "paper": "A",
+      "role": "round-3 Brier credences and outcomes"
+    },
+    {
       "path": "results/native-6.8.0-155-generic/round1/verdicts.csv",
       "sha256": "232237bfaba4a75e6a80233522653ea3a2d8834a11580052ab4da583e994d9b9",
       "bytes": 990,
       "paper": "A",
-      "role": "native-kernel round 1 verdict rows"
+      "role": "native-kernel P8-P12 verdict rows"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round1/observations.csv",
+      "sha256": "ace48af9ebc1a11287b10d996483e005ce8d93e9b84f07e271e7d31aa7f52180",
+      "bytes": 279696,
+      "paper": "A",
+      "role": "native-kernel P8-P12 observations"
     },
     {
       "path": "results/native-6.8.0-155-generic/round2/verdicts.csv",
       "sha256": "ffb9ae66fba9f51988f4f64767c533a4091eca4571e221c1f77b5c156c0ab46a",
       "bytes": 1695,
       "paper": "A",
-      "role": "native-kernel round 2 verdict rows"
+      "role": "native-kernel P13-P16 verdict rows"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round2/observations.csv",
+      "sha256": "2d3067a8708695b2452dff717da23ee47f90b6dd8cfedebdf19434584029fd49",
+      "bytes": 364201,
+      "paper": "A",
+      "role": "native-kernel P13-P16 observations"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round2/environment.txt",
+      "sha256": "800df1aa8bf9b07a5f4507c09d0ad7269e224c686248eb3be3720b821314b224",
+      "bytes": 707,
+      "paper": "A",
+      "role": "native Linux 6.8.0-155-generic environment"
     },
     {
       "path": "results/native-6.8.0-155-generic/round3/verdicts.csv",
       "sha256": "525ab97c9377a60c54c02838905bc79177d3cfa1cd59e18b70d7adf44b67acc9",
       "bytes": 383,
       "paper": "A",
-      "role": "native-kernel round 3 verdict rows"
+      "role": "native-kernel P17 verdict rows"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round3/observations.csv",
+      "sha256": "867d988cc0ae205e6ba070a77a6ff6c480f441ad246bf8344073b309ee3bfb91",
+      "bytes": 90696,
+      "paper": "A",
+      "role": "native-kernel P17 observations"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round_p1p7/verdicts.csv",
+      "sha256": "f430f6b11b3a6efe468866c99523888c1fa67faf18bbd54986f15d417fe50c04",
+      "bytes": 693,
+      "paper": "A",
+      "role": "native-kernel P1-P7 verdict rows"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round_p1p7/observations.csv",
+      "sha256": "20e6e6d537f02137f55e178de732d1b6d3649bad4ad3b55d0b730709845bfd8a",
+      "bytes": 83173,
+      "paper": "A",
+      "role": "native-kernel P1-P7 observations"
     },
     {
       "path": "results/m4/final_benchmark_raw.csv",
@@ -162,7 +267,7 @@
       "sha256": "8c40f1123042d1b5d656f5ab676854c291b70656ac486487faf9a61afbbd70f3",
       "bytes": 7867,
       "paper": "B",
-      "role": "energy inputs for the break-even thresholds"
+      "role": "energy inputs for the break-even, churn and state-price bands"
     },
     {
       "path": "results/m6/m6_exp2_raw.csv",
@@ -186,11 +291,67 @@
       "role": "combined-arm replay rows for 175.1 +/- 10.5"
     },
     {
+      "path": "results/bio-control-hardening/factorial_interaction.csv",
+      "sha256": "c12774c741df623e507f29fb0eb2a55d91234c12abdb1bfa98077cc1b0bf7f29",
+      "bytes": 768,
+      "paper": "B",
+      "role": "post-hoc OEF x 4-D factorial interaction rows"
+    },
+    {
+      "path": "results/bio-control-hardening/energy_churn_sensitivity.csv",
+      "sha256": "ae8e135f838dd04c0a083f833019b229be6bfbc8200cb259e6402825fe1305f5",
+      "bytes": 1087,
+      "paper": "B",
+      "role": "E_churn sensitivity bands for the static arm"
+    },
+    {
+      "path": "results/bio-control-hardening/energy_state_sensitivity.csv",
+      "sha256": "2fc6df80d6c3a583f61f1c340ba3a6435e0cc1122b40349e0d5b32196c0889c3",
+      "bytes": 589,
+      "paper": "B",
+      "role": "non-zero state/memory-price bands for the static arm"
+    },
+    {
+      "path": "results/bio-control-hardening/energy_break_even_summary.csv",
+      "sha256": "12774197e6ddc2584dd7015ba0be30497f2518a1c566c70339a1d94dfd44ccea",
+      "bytes": 679,
+      "paper": "B",
+      "role": "static setup and state-price break-even summary"
+    },
+    {
       "path": "figures/crmr_per_seed.csv",
       "sha256": "80586dd8332bf54e1d07c55410b791f16e17fee9210eec924354ce4e92185589",
       "bytes": 15224,
       "paper": "C",
       "role": "original CRMR and DDMR per-seed rows"
+    },
+    {
+      "path": "figures/crmr_v2_energy_summary.csv",
+      "sha256": "30bd59530a3a602381a589eefdeb15d35755e0d7ad99d24702fbabe25afeefd8",
+      "bytes": 830,
+      "paper": "C",
+      "role": "union-find and ripser energy summary"
+    },
+    {
+      "path": "figures/crmr_v2_energy_per_cloud.csv",
+      "sha256": "ad4ac46a72a4409ebc01f8cb2b422f8e13df886479044359fa5071f0d2bf0ffb",
+      "bytes": 33112,
+      "paper": "C",
+      "role": "92-cloud per-call timing rows"
+    },
+    {
+      "path": "figures/crmr_v2_partition_per_seed.csv",
+      "sha256": "4ed977af34c4c6c0e08fbe743b718c7e65720386a14380833974c180b2454817",
+      "bytes": 21127,
+      "paper": "C",
+      "role": "per-seed calls and partition rows"
+    },
+    {
+      "path": "figures/crmr_v2_partition_summary.csv",
+      "sha256": "0dbbf2926dcecaa70f954cfd4c98331939fb66ab14d664fc834623fb57849aca",
+      "bytes": 864,
+      "paper": "C",
+      "role": "partition equivalence summary"
     },
     {
       "path": "results/crmr-hardening/baseline_per_seed.csv",
@@ -219,6 +380,59 @@
       "bytes": 808,
       "paper": "C",
       "role": "Goal-3 H0 scaling fit"
+    },
+    {
+      "path": "results/crmr-goal3/energy_33x_check.csv",
+      "sha256": "e9b6660b44c24c60a2a92ca1899d5116b6c67aa36ab892dd9ef1a7d95dec4e75",
+      "bytes": 395,
+      "paper": "C",
+      "role": "recomputed union-find/ripser energy ratio"
+    }
+  ],
+  "analysis_scripts": [
+    {
+      "path": "tools/make_paper_tables.py",
+      "sha256": "30cb218b20313c2c65ac2c3b9d012a8ac57a80057a0c64aa472e77c658b8d6c3",
+      "bytes": 42614,
+      "role": "Paper A 34/36 scoring, Brier and P8/P10 table reduction"
+    },
+    {
+      "path": "tools/trilogy_preflight.py",
+      "sha256": "d7b926b529a6c81cba0d87acc69d1bf6ef626679700117b371ccb2a2bd3c5057",
+      "bytes": 13387,
+      "role": "Paper B factorial/state bands and Paper C 33x reduction"
+    },
+    {
+      "path": "tools/release_gate.py",
+      "sha256": "06976e722bfcbc5ffa13c27ff92c1f0a2851e820700140cf336470f2e0b2b202",
+      "bytes": 32443,
+      "role": "hash, link and surface-claim gate"
+    },
+    {
+      "path": "validation/real_stack/README.md",
+      "sha256": "71529bb099f32431c371c744983928b956caecdf8eb9fb8c748b105456a6737c",
+      "bytes": 6884,
+      "role": "P8-P12 dry-run and full-protocol reproduction commands"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/README.md",
+      "sha256": "ba02eefbb9a8d809643b01fc39830377416536b63cde99d934bd5110eb5b4bac",
+      "bytes": 2565,
+      "role": "second-kernel scope and reproduction record"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "87452040e14af55a26715a0012358550edc43583398aa96c1b189631266a7333",
+      "bytes": 487,
+      "role": "Python dependency list, including pypdf for PDF checks"
+    }
+  ],
+  "derived_tables": [
+    {
+      "path": "docs/paper-tables/tables.md",
+      "sha256": "cd59176abc88ff3bf18486c7b63d4f5a4079212f47bcc0a0edee1841d82f87ae",
+      "bytes": 11568,
+      "role": "generated Paper A tables and 34/36 scoring-unit count"
     }
   ]
 }

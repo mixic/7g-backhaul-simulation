@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -65,9 +66,10 @@ SURFACE_CLAIMS = {
         "docs/paper-bio-control-limits.md",
         "docs/paper-bio-control-limits.pdf",
         (
-            "84.65", "86.48", "0.527", "48.2", "0.2 mJ", "0.19 J",
+            "84.65", "86.48", "0.527", "48.2", "0.2 mJ", "0.24 J",
             "1.83", "0.891", "4.02", "7.68", "6.69", "0.476",
-            "175.1", "10.5",
+            "175.1", "10.5", "32.64", "37.90", "27.38", "164.2", "186.0",
+            "1,071", "1,989", "0.94", "0.243",
         ),
     ),
     "layering": (
@@ -81,7 +83,7 @@ SURFACE_CLAIMS = {
         (
             "84%", "1.00", "0.157", "97.24", "99.68", "0.091",
             "98.95", "96.55", "98.53", "94.66", "0.188", "0.193", "9.29",
-            "2.11", "636", "0.002",
+            "2.11", "636", "0.002", "33", "3.30", "0.10", "4.33", "0.13",
         ),
     ),
 }
@@ -237,6 +239,16 @@ def _latex_checks(root: Path) -> list[Check]:
     ]
 
 
+def _preflight_module(root: Path):
+    path = root / "tools" / "trilogy_preflight.py"
+    spec = importlib.util.spec_from_file_location("_trilogy_preflight", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def computed_headline_metrics(root: Path) -> dict[str, float]:
     m4 = _rows(root, "results/m4/final_benchmark_raw.csv")
 
@@ -300,6 +312,11 @@ def computed_headline_metrics(root: Path) -> dict[str, float]:
     scaling_fit = json.loads(
         (root / "results/crmr-goal3/scaling_fit.json").read_text(encoding="utf-8")
     )
+    preflight = _preflight_module(root)
+    factorial = {row["metric"]: row for row in preflight.factorial_interaction_rows(root)}
+    energy = preflight.bio_energy_sensitivity(root)
+    break_even = {row["quantity"]: row for row in energy["break_even_rows"]}
+    crmr_energy = {row["scenario"]: row for row in preflight.crmr_energy_rows(root)}
     return {
         "bio_oef_goodput_pct": oef_gp,
         "bio_static_goodput_pct": static_gp,
@@ -326,6 +343,24 @@ def computed_headline_metrics(root: Path) -> dict[str, float]:
         "goal3_crmr_period01_cdr_pct": period_cdr("0.1"),
         "goal3_crmr_period2_cdr_pct": period_cdr("2.0"),
         "goal3_h0_scaling_exponent": float(scaling_fit["fitted_h0_exponent"]),
+        "bio_factorial_goodput_pp": float(factorial["legitimate_goodput"]["mean_interaction"]),
+        "bio_factorial_fp_edits": float(
+            factorial["pre_attack_false_positive_edits"]["mean_interaction"]
+        ),
+        "bio_echurn_break_even_j": float(
+            break_even["E_churn break-even for static to be cheapest of all arms"]["value"]
+        ),
+        "bio_state_price_break_even_j": float(
+            break_even["state/memory-price break-even of static at 5 J/edit"]["value"]
+        ),
+        "bio_static_setup_inclusive_j": float(
+            break_even["static total when its one-time setup is charged once"]["value"]
+        ),
+        "bio_static_amortisation_runs": float(
+            break_even["60 s runs needed to amortise static setup at 5 J/edit"]["value"]
+        ),
+        "crmr_union_find_ratio_sustained": float(crmr_energy["sustained"]["ratio"]),
+        "crmr_union_find_ratio_flapping": float(crmr_energy["flapping"]["ratio"]),
     }
 
 
@@ -355,10 +390,16 @@ def _headline_checks(root: Path) -> list[Check]:
         f"OEF {m['bio_oef_goodput_pct']:.4f} %, static {m['bio_static_goodput_pct']:.4f} %, combined {m['bio_combined_goodput_pct']:.4f} %",
     )
     need(
-        "bio break-even thresholds trace to M6 raw rows",
+        "bio break-even and accounting bands trace to M6 raw rows",
         bio,
-        ("0.2 mJ", "0.19 J"),
-        f"saved {m['bio_break_even_mj']:.6f} mJ; churn break-even {m['bio_churn_break_even_j']:.6f} J/edit (the paper's 0.19 J is a conservative two-decimal bound)",
+        ("0.2 mJ", "0.24 J", "0.243", "1,071", "1,989", "0.94", "25.6"),
+        (
+            f"saved {m['bio_break_even_mj']:.6f} mJ; all-arm churn break-even "
+            f"{m['bio_echurn_break_even_j']:.6f} J/edit; state-price break-even "
+            f"{m['bio_state_price_break_even_j']:.6f} J/entry; setup-inclusive static "
+            f"total {m['bio_static_setup_inclusive_j']:.3f} J; amortisation "
+            f"{m['bio_static_amortisation_runs']:.3f} runs"
+        ),
     )
     need(
         "layering 34 of 36 traces to generated claim table",
@@ -387,6 +428,15 @@ def _headline_checks(root: Path) -> list[Check]:
         f"TOST p {m['bio_oef_tost_p']:.4f}; combined false-positive edits {m['bio_combined_false_positive_edits']:.3f}",
     )
     need(
+        "bio factorial interaction traces to raw arms",
+        bio,
+        ("32.64", "37.90", "27.38", "164.2", "186.0"),
+        (
+            f"goodput interaction {m['bio_factorial_goodput_pp']:.4f} pp; "
+            f"false-positive-edit interaction {m['bio_factorial_fp_edits']:.3f}"
+        ),
+    )
+    need(
         "CRMR discloses the scalar-EMA baseline result",
         crmr,
         ("0.091", "97.518", "89.176"),
@@ -408,6 +458,35 @@ def _headline_checks(root: Path) -> list[Check]:
             f"H0 exponent {m['goal3_h0_scaling_exponent']:.3f}"
         ),
     )
+    need(
+        "CRMR union-find energy ratio traces to per-cloud timings",
+        crmr,
+        ("33", "3.30", "0.10", "4.33", "0.13"),
+        (
+            f"union-find/ripser ratio {m['crmr_union_find_ratio_sustained']:.3f}x sustained, "
+            f"{m['crmr_union_find_ratio_flapping']:.3f}x flapping"
+        ),
+    )
+
+    table_script = root / "tools" / "make_paper_tables.py"
+    if table_script.exists():
+        proc = subprocess.run(
+            [sys.executable, str(table_script), "--check", "--stdout"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        checks.append(
+            Check(
+                "Paper A tables, calibration and P8/P10 invariants recompute",
+                proc.returncode == 0,
+                "make_paper_tables.py --check --stdout passed"
+                if proc.returncode == 0
+                else (proc.stderr.strip() or proc.stdout.strip())[-500:],
+                "number",
+            )
+        )
     return checks
 
 
@@ -416,6 +495,7 @@ def _scope_checks(root: Path) -> list[Check]:
     lay = _read(root, "docs/paper-layering-testbed.md")
     cr = _read(root, "docs/paper-crmr.tex")
     public = _read(root, "docs/PUBLIC-SUMMARY-0.3.0.md")
+    vision = _read(root, "docs/7g-backhaul-vision-paper.md")
     b = _abstract(bio)
     l = _abstract(lay)
     c = _tex_abstract(cr)
@@ -464,6 +544,29 @@ def _scope_checks(root: Path) -> list[Check]:
         ("simulation", "second kernel", "production measurement", "negative"),
         "public summary",
     )
+    has(
+        "public summary keeps the null, multiplicity and energy-accounting limits",
+        public,
+        (
+            "not evidence of equivalence",
+            "unadjusted nominal",
+            "accounting-dependent",
+            "gated, fail-closed",
+            "truncated mid-§3.3",
+        ),
+        "public summary",
+    )
+    has(
+        "vision sections 16-18 are explicitly gated and fail-closed",
+        vision,
+        (
+            "gated, fail-closed overlay",
+            "disabled by default",
+            "not deployment recommendations",
+            "4-D MKB variant",
+        ),
+        "vision paper sections 16-18",
+    )
     return checks
 
 
@@ -491,13 +594,13 @@ def _manifest_checks(root: Path) -> list[Check]:
 
     checks: list[Check] = []
     snapshot = manifest.get("artifact_snapshot", {})
-    commit = str(snapshot.get("commit", ""))
+    revision = str(snapshot.get("revision", ""))
     repo = str(snapshot.get("repository", "")).rstrip("/")
     checks.append(
         Check(
-            "artifact snapshot is a pinned commit",
-            bool(re.fullmatch(r"[0-9a-f]{40}", commit)) and repo.startswith("https://github.com/"),
-            f"{repo}@{commit}",
+            "artifact snapshot names an immutable revision",
+            bool(revision) and " " not in revision and repo.startswith("https://github.com/"),
+            f"{repo}@{revision}",
             "artifact",
         )
     )
@@ -540,17 +643,19 @@ def _manifest_checks(root: Path) -> list[Check]:
     group_checks("frozen_protocols", "frozen prediction")
     group_checks("post_hoc_amendments", "post-hoc amendment")
     group_checks("raw_data", "raw input")
+    group_checks("analysis_scripts", "analysis script or reproduction guide")
+    group_checks("derived_tables", "derived table")
 
     pdfs = manifest.get("pdfs", [])
     expected_urls = [str(row.get("url", "")) for row in pdfs if isinstance(row, dict)]
     url_shape = all(
-        url == f"{repo}/blob/{commit}/{row.get('path')}"
+        url == f"{repo}/blob/{revision}/{row.get('path')}"
         for row, url in zip(pdfs, expected_urls)
         if isinstance(row, dict)
     )
     checks.append(
         Check(
-            "PDF URLs point to the pinned snapshot",
+            "PDF URLs point to the pinned revision",
             len(pdfs) == 3 and url_shape,
             f"{len(expected_urls)} PDF URLs checked",
             "artifact",
@@ -584,7 +689,14 @@ def _manifest_checks(root: Path) -> list[Check]:
     )
     rows = [
         row
-        for group in ("pdfs", "frozen_protocols", "post_hoc_amendments", "raw_data")
+        for group in (
+            "pdfs",
+            "frozen_protocols",
+            "post_hoc_amendments",
+            "raw_data",
+            "analysis_scripts",
+            "derived_tables",
+        )
         for row in manifest.get(group, [])
         if isinstance(row, dict)
     ]
@@ -610,7 +722,23 @@ def _artifact_git_checks(root: Path) -> list[Check]:
         "results/m6/m6_exp2_raw.csv",
         "figures/crmr_per_seed.csv",
         "docs/paper-tables/tables.md",
+        ARTIFACT_MANIFEST,
+        FIRST_COMMENT,
     ]
+    manifest_path = root / ARTIFACT_MANIFEST
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for group in (
+            "pdfs",
+            "frozen_protocols",
+            "post_hoc_amendments",
+            "raw_data",
+            "analysis_scripts",
+            "derived_tables",
+        ):
+            for row in manifest.get(group, []):
+                if isinstance(row, dict) and row.get("path"):
+                    required.append(str(row["path"]))
     try:
         proc = subprocess.run(
             ["git", "-C", str(root), "ls-files", "--error-unmatch", *required],

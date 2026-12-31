@@ -158,7 +158,13 @@ Fallback has an activation time, a capacity fraction, a staleness bound and a
 correct-activation probability that depends on the test interval. An untested
 fallback is the control arm.
 
-## 7. Experiment design (not run)
+## 7. Reference experiment design
+
+The protocol sketch below was implemented and extended; the frozen nine-arm
+study and its results are in [`common-mode-results.md`](common-mode-results.md)
+and [`common-mode-mc-results.md`](common-mode-mc-results.md). This section is
+retained as the original design note, not as a seven-arm description of the
+final campaign.
 
 - **Topology:** the repository's 100-node heterogeneous backhaul (fibre,
   microwave, satellite), with k candidate paths per tenant and explicit SRLG

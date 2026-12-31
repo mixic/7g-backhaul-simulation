@@ -40,22 +40,28 @@ magnitude short. The verdict holds unless the transmission cost rises by ~10⁵�
 the inference cost falls to ~10⁻⁴ J/call. Labelled **stipulation-sensitive but
 far from break-even**.
 
-## H11 — static isolation cheapest: break-even churn cost ≈ 0.19 J/edit
+## H11 — static isolation cheapest: break-even churn cost ≈ 0.24 J/edit
 
 For the M6 shockwave audit (per seed): static `E_tx = 918.2 J`, raw MKB
 `E_tx = 909.3 J`, raw MKB edits ≈ `1438/30 = 47.9`. The raw MKB arm transmits
-*less* energy (fewer bytes); static wins only through churn. Static is cheapest
-iff
+*less* energy (fewer bytes); static wins only through churn. Against MKB alone
+the threshold is
 
 ```text
 E_tx_static < E_tx_dyn + c · edits_dyn
 c > (918.2 − 909.3) / 47.9 = 0.186 J/edit.
 ```
 
-**Break-even.** Static isolation wins **iff the churn cost exceeds ≈ 0.19 J per
-edit**. The stipulated 5 J/edit is ~27× that, so H11 is robust to a wide range of
-churn costs; it would reverse only if a surgical edit cost less than 0.19 J —
-roughly a queue flush at consumer-SSD scale, which is not the modelled cost.
+MKB is not the binding competitor: OEF transmits 907.9 J with 42.2 edits, so
+static is cheapest **of all arms** iff `c > (918.2 − 907.9)/42.2 = 0.243 J/edit`.
+The stipulated 5 J/edit is ~21× that. H11 is therefore robust under the
+paper's runtime-only accounting, but that accounting excludes the static arm's
+1,071 J one-time setup and prices its per-flow state at zero. Charging setup to
+one run gives 1,989 J for static against 1,119 J for OEF at 5 J/edit; a
+state/memory price above 0.937 J per installed entry erases the runtime
+advantage. Those bands are in
+[`results/bio-control-hardening/energy_churn_sensitivity.csv`](../results/bio-control-hardening/energy_churn_sensitivity.csv)
+and [`energy_break_even_summary.csv`](../results/bio-control-hardening/energy_break_even_summary.csv).
 
 ## H7 — Mock Oracle vs the greedy heuristic
 
@@ -89,10 +95,11 @@ churn constant: any positive churn cost keeps static/LPF-only ahead.
 |---|---|---|---|
 | H9 EWMA energy | any `E_CHURN_PER_EDIT > 0` (ratio) | constant cancels | **robust** |
 | H10 Mock Oracle EROI | `Δwire > 600 MB` per 3 calls | ~5 orders of magnitude | robust to ordinary changes |
-| H11 static cheapest | `E_CHURN_PER_EDIT > 0.186 J` | 27× below the 5 J stipulation | **robust** |
+| H11 static cheapest | `E_CHURN_PER_EDIT > 0.243 J` (all arms; 0.186 vs MKB alone) | 21× below the 5 J stipulation | robust only under setup-excluded, zero-state-price accounting |
 | H7 Mock Oracle vs greedy | Mock Oracle must beat `C→E→F` | mock never does | property of the mock |
 | H13/H14 dual-band | any churn cost | both axes worse | **robust** |
 
-The honest reading: **H9 and H11 are stipulation-independent or robust**, H10 is
-sensitive to the inference cost but far from its break-even, and **H7 is a property
+The honest reading: **H9 is a ratio and H11 is robust under the stated
+setup-excluded accounting**, H10 is sensitive to the inference cost but far from
+its break-even, and **H7 is a property
 of the mocked Oracle**, not a claim about real LLMs.

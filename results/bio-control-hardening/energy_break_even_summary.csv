@@ -1,0 +1,6 @@
+quantity,value,unit,note
+E_churn break-even for static to be cheapest of all arms,0.24332507898894473,J/edit,"setup excluded, state priced zero; binding competitor OEF"
+state/memory-price break-even of static at 5 J/edit,0.9372685525291823,J per installed per-flow entry,setup excluded; OEF is nearest dynamic arm
+static total when its one-time setup is charged once,1989.005,J,"E_tx + E_setup; same run, at the frozen constants"
+E_churn break-even when static setup is charged once,25.618522551342814,J/edit,static must beat every dynamic arm; OEF is binding
+60 s runs needed to amortise static setup at 5 J/edit,5.334650337416845,runs,setup / static runtime advantage over OEF
