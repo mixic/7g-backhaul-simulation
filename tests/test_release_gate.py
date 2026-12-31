@@ -38,6 +38,11 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertEqual(len(checks), 3)
         self.assertTrue(all(c.ok for c in checks), [c.detail for c in checks if not c.ok])
 
+    def test_public_packet_links_and_hashes_match(self):
+        checks = gate._manifest_checks(gate.ROOT)
+        self.assertTrue(checks)
+        self.assertTrue(all(c.ok for c in checks), [c.detail for c in checks if not c.ok])
+
 
 if __name__ == "__main__":
     unittest.main()

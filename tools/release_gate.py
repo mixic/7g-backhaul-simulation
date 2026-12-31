@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import math
@@ -50,8 +51,12 @@ PAPERS = (
 PUBLIC = (
     "README.md",
     "docs/PUBLIC-SUMMARY-0.3.0.md",
+    "docs/PUBLIC-SUMMARY-0.3.0-first-comment.md",
+    "docs/PUBLIC-SUMMARY-0.3.0-artifacts.json",
 )
 TARGETS = PAPERS + PUBLIC
+ARTIFACT_MANIFEST = "docs/PUBLIC-SUMMARY-0.3.0-artifacts.json"
+FIRST_COMMENT = "docs/PUBLIC-SUMMARY-0.3.0-first-comment.md"
 # Headline values that must survive on the rendered PDF, the source, and the
 # outward-facing release copy. These are deliberately numeric literals rather
 # than paraphrases: a stale or differently rounded PDF cannot pass silently.
@@ -462,6 +467,141 @@ def _scope_checks(root: Path) -> list[Check]:
     return checks
 
 
+def _pdf_links(text: str) -> list[str]:
+    """Return Markdown link targets that are HTTP(S) PDFs."""
+    return re.findall(r"\[[^\]]+\]\((https?://[^)\s]+\.pdf)\)", text, re.I)
+
+
+def _manifest_checks(root: Path) -> list[Check]:
+    """Check the public packet's links, files, hashes and first-comment copy."""
+    manifest_path = root / ARTIFACT_MANIFEST
+    if not manifest_path.exists():
+        return [
+            Check(
+                "artifact manifest is present",
+                False,
+                f"{ARTIFACT_MANIFEST} is missing",
+                "artifact",
+            )
+        ]
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [Check("artifact manifest parses", False, str(exc), "artifact")]
+
+    checks: list[Check] = []
+    snapshot = manifest.get("artifact_snapshot", {})
+    commit = str(snapshot.get("commit", ""))
+    repo = str(snapshot.get("repository", "")).rstrip("/")
+    checks.append(
+        Check(
+            "artifact snapshot is a pinned commit",
+            bool(re.fullmatch(r"[0-9a-f]{40}", commit)) and repo.startswith("https://github.com/"),
+            f"{repo}@{commit}",
+            "artifact",
+        )
+    )
+    checks.append(
+        Check(
+            "artifact manifest names this release summary",
+            manifest.get("post") == "docs/PUBLIC-SUMMARY-0.3.0.md",
+            str(manifest.get("post")),
+            "artifact",
+        )
+    )
+
+    def group_checks(group: str, label: str) -> None:
+        rows = manifest.get(group)
+        if not isinstance(rows, list) or not rows:
+            checks.append(Check(f"{label} manifest entries exist", False, f"missing {group}", "artifact"))
+            return
+        missing: list[str] = []
+        changed: list[str] = []
+        for row in rows:
+            rel = str(row.get("path", ""))
+            path = root / rel
+            if not path.is_file():
+                missing.append(rel)
+                continue
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != row.get("sha256"):
+                changed.append(f"{rel} (sha256)")
+            if row.get("bytes") is not None and len(data) != row.get("bytes"):
+                changed.append(f"{rel} (bytes)")
+        ok = not missing and not changed
+        detail = f"{len(rows)} entries match"
+        if missing:
+            detail = "missing " + ", ".join(missing)
+        elif changed:
+            detail = "changed " + ", ".join(changed)
+        checks.append(Check(f"{label} files match the artifact manifest", ok, detail, "artifact"))
+
+    group_checks("pdfs", "PDF")
+    group_checks("frozen_protocols", "frozen prediction")
+    group_checks("post_hoc_amendments", "post-hoc amendment")
+    group_checks("raw_data", "raw input")
+
+    pdfs = manifest.get("pdfs", [])
+    expected_urls = [str(row.get("url", "")) for row in pdfs if isinstance(row, dict)]
+    url_shape = all(
+        url == f"{repo}/blob/{commit}/{row.get('path')}"
+        for row, url in zip(pdfs, expected_urls)
+        if isinstance(row, dict)
+    )
+    checks.append(
+        Check(
+            "PDF URLs point to the pinned snapshot",
+            len(pdfs) == 3 and url_shape,
+            f"{len(expected_urls)} PDF URLs checked",
+            "artifact",
+        )
+    )
+
+    summary = _read(root, "docs/PUBLIC-SUMMARY-0.3.0.md")
+    summary_pdf_links = _pdf_links(summary)
+    checks.append(
+        Check(
+            "release summary links exactly the three manifest PDFs",
+            len(summary_pdf_links) == 3
+            and len(set(summary_pdf_links)) == 3
+            and set(summary_pdf_links) == set(expected_urls),
+            f"{len(summary_pdf_links)} PDF link(s) in summary",
+            "artifact",
+        )
+    )
+
+    comment = _read(root, FIRST_COMMENT)
+    comment_pdf_links = _pdf_links(comment)
+    checks.append(
+        Check(
+            "first comment links exactly the three manifest PDFs",
+            len(comment_pdf_links) == 3
+            and len(set(comment_pdf_links)) == 3
+            and set(comment_pdf_links) == set(expected_urls),
+            f"{len(comment_pdf_links)} PDF link(s) in first comment",
+            "artifact",
+        )
+    )
+    rows = [
+        row
+        for group in ("pdfs", "frozen_protocols", "post_hoc_amendments", "raw_data")
+        for row in manifest.get(group, [])
+        if isinstance(row, dict)
+    ]
+    missing_hashes = [str(row.get("path")) for row in rows if row.get("sha256") not in comment]
+    checks.append(
+        Check(
+            "first comment carries every manifest digest",
+            not missing_hashes,
+            f"{len(rows)} digest(s) present"
+            if not missing_hashes
+            else "missing " + ", ".join(missing_hashes),
+            "artifact",
+        )
+    )
+    return checks
+
+
 def _artifact_git_checks(root: Path) -> list[Check]:
     """When running from a Git checkout, every provenance input must be tracked."""
     required = [
@@ -497,6 +637,11 @@ def audit(root: Path, ref: str | None = None) -> list[Check]:
     checks.extend(_headline_checks(root))
     checks.extend(_surface_claim_checks(root))
     checks.extend(_scope_checks(root))
+    # A tag exported from before the public verification packet was introduced
+    # is still a valid historical release; audit the packet when it is present,
+    # and require it for the working tree.
+    if ref is None or (root / ARTIFACT_MANIFEST).exists():
+        checks.extend(_manifest_checks(root))
     if ref is None:
         checks.extend(_artifact_git_checks(root))
     return checks

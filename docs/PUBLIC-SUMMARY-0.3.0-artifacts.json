@@ -1,0 +1,224 @@
+{
+  "schema": 1,
+  "release": "0.3.0 working draft",
+  "post": "docs/PUBLIC-SUMMARY-0.3.0.md",
+  "artifact_snapshot": {
+    "repository": "https://github.com/mixic/7g-backhaul-simulation",
+    "commit": "db9c359e0bb5735a33786299699c78d28c43422c"
+  },
+  "pdfs": [
+    {
+      "path": "docs/paper-layering-testbed.pdf",
+      "sha256": "9254766868726e1f0cfadf05050147896e65e1095ea243e1f68c9bd413c5e1ae",
+      "bytes": 341221,
+      "paper": "A",
+      "title": "When Do Protocol Layers Commute? A Pre-Registered, Cross-Fidelity Study of Encapsulation Ordering",
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/db9c359e0bb5735a33786299699c78d28c43422c/docs/paper-layering-testbed.pdf"
+    },
+    {
+      "path": "docs/paper-bio-control-limits.pdf",
+      "sha256": "480d669b294803df237732ffefef358049785c3e9f8a4bef70217cf8a37b2028",
+      "bytes": 329041,
+      "paper": "B",
+      "title": "Why Fair-Queueing Beats the Fick Principle",
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/db9c359e0bb5735a33786299699c78d28c43422c/docs/paper-bio-control-limits.pdf"
+    },
+    {
+      "path": "docs/paper-crmr.pdf",
+      "sha256": "7e3863206b170e15b5f381a9111295eb8523aa2dacf74e6deee346d6edcaa881",
+      "bytes": 662122,
+      "paper": "C",
+      "title": "Complex-Rotation Manifold Routing",
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/db9c359e0bb5735a33786299699c78d28c43422c/docs/paper-crmr.pdf"
+    }
+  ],
+  "frozen_protocols": [
+    {
+      "path": "docs/layering-predictions.md",
+      "sha256": "895e8cbdff95d95cd7e5a966924ea401533c2420a289cb58810e335294522d68",
+      "bytes": 15296,
+      "paper": "A",
+      "role": "P1-P7 frozen layering predictions",
+      "status": "frozen"
+    },
+    {
+      "path": "docs/layering-real-stack-predictions.md",
+      "sha256": "acc694f3477a9e4ccbb123ebfedb768e889fbb5251afc7782adb0853d5c3b27a",
+      "bytes": 15199,
+      "paper": "A",
+      "role": "P8-P12 frozen real-stack predictions",
+      "status": "frozen"
+    },
+    {
+      "path": "docs/layering-real-stack-predictions-round2.md",
+      "sha256": "8c5f120af9c77a1ae2269601eb83c69376f99390325f5e4c3fb5fc4a142961d0",
+      "bytes": 16377,
+      "paper": "A",
+      "role": "P13-P16 frozen real-stack predictions",
+      "status": "frozen"
+    },
+    {
+      "path": "docs/layering-real-stack-predictions-round3.md",
+      "sha256": "7d47f6c4529b8786996940323e2f12b208c78265cdddb63fa379fc88093c36ad",
+      "bytes": 6702,
+      "paper": "A",
+      "role": "P17 frozen real-stack predictions",
+      "status": "frozen"
+    },
+    {
+      "path": "docs/surgical-predictions.md",
+      "sha256": "aa13b5c92f63abc79d48810fddf8affdf998825b81c57db3f886243d2b5f0cc6",
+      "bytes": 7031,
+      "paper": "B",
+      "role": "M3 frozen surgical/savant predictions",
+      "status": "frozen"
+    },
+    {
+      "path": "docs/oef-mkb.md",
+      "sha256": "a334d13c21017df02dbbd2f4b65655bb371b168ed7dcd892ee9266eaf6cc50c6",
+      "bytes": 3140,
+      "paper": "B",
+      "role": "M4 pre-registration for OEF (H5) and MKB",
+      "status": "frozen"
+    },
+    {
+      "path": "docs/crmr-predictions.md",
+      "sha256": "4678aaf4de824a1db62d97d3d8dd02b1b4081edf69e6c4302af6c1b91a4461b6",
+      "bytes": 3891,
+      "paper": "C",
+      "role": "H15 frozen CRMR predictions",
+      "status": "frozen"
+    }
+  ],
+  "post_hoc_amendments": [
+    {
+      "path": "docs/crmr-v2-amendment.md",
+      "sha256": "44a64305ac4fb913b4d33081486a3b5141a8f82bef2fcf7e412fa70d30c9bee7",
+      "bytes": 12566,
+      "paper": "C",
+      "role": "post-hoc CRMR V2 amendment",
+      "status": "post-hoc, not pre-registered"
+    }
+  ],
+  "raw_data": [
+    {
+      "path": "validation/layering/results/verdicts.csv",
+      "sha256": "e5155cbfbb0ebd26a3b45d7db665c4f767fcb1e2256393ef5bd9810cef8a9494",
+      "bytes": 693,
+      "paper": "A",
+      "role": "P1-P7 model, SimPy and Linux verdict rows"
+    },
+    {
+      "path": "validation/real_stack/results/verdicts.csv",
+      "sha256": "232237bfaba4a75e6a80233522653ea3a2d8834a11580052ab4da583e994d9b9",
+      "bytes": 990,
+      "paper": "A",
+      "role": "P8-P12 real-stack verdict rows"
+    },
+    {
+      "path": "validation/round2/results/verdicts.csv",
+      "sha256": "792f965ded433b765c04fb64f1ea8113c7096a5760f8231eaf92a45809c10347",
+      "bytes": 1688,
+      "paper": "A",
+      "role": "P13-P16 verdict rows"
+    },
+    {
+      "path": "validation/round3/results/verdicts.csv",
+      "sha256": "525ab97c9377a60c54c02838905bc79177d3cfa1cd59e18b70d7adf44b67acc9",
+      "bytes": 383,
+      "paper": "A",
+      "role": "P17 verdict rows"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round1/verdicts.csv",
+      "sha256": "232237bfaba4a75e6a80233522653ea3a2d8834a11580052ab4da583e994d9b9",
+      "bytes": 990,
+      "paper": "A",
+      "role": "native-kernel round 1 verdict rows"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round2/verdicts.csv",
+      "sha256": "ffb9ae66fba9f51988f4f64767c533a4091eca4571e221c1f77b5c156c0ab46a",
+      "bytes": 1695,
+      "paper": "A",
+      "role": "native-kernel round 2 verdict rows"
+    },
+    {
+      "path": "results/native-6.8.0-155-generic/round3/verdicts.csv",
+      "sha256": "525ab97c9377a60c54c02838905bc79177d3cfa1cd59e18b70d7adf44b67acc9",
+      "bytes": 383,
+      "paper": "A",
+      "role": "native-kernel round 3 verdict rows"
+    },
+    {
+      "path": "results/m4/final_benchmark_raw.csv",
+      "sha256": "731ce442a9477de9d6086d824050a761d88a351887246402ea2f51e94a5d262b",
+      "bytes": 13224,
+      "paper": "B",
+      "role": "30-seed arm outcomes for 84.65, 86.48 and 48.2"
+    },
+    {
+      "path": "results/m6/m6_exp1_raw.csv",
+      "sha256": "8c40f1123042d1b5d656f5ab676854c291b70656ac486487faf9a61afbbd70f3",
+      "bytes": 7867,
+      "paper": "B",
+      "role": "energy inputs for the break-even thresholds"
+    },
+    {
+      "path": "results/m6/m6_exp2_raw.csv",
+      "sha256": "dbee110633a76daa782e5600403124e562aea2524164964afe59cf05d7e63189",
+      "bytes": 5688,
+      "paper": "B",
+      "role": "inference inputs for the 0.2 mJ break-even"
+    },
+    {
+      "path": "results/bio-control-hardening/equivalence.csv",
+      "sha256": "bbaee256a39372913fb0c772a7590f31b123709b4369864d7fcbf3484b9aa471",
+      "bytes": 1231,
+      "paper": "B",
+      "role": "OEF-static interval and TOST rows"
+    },
+    {
+      "path": "results/bio-control-hardening/dual_actuator_runs.csv",
+      "sha256": "138491e21dee0136f4664deb6497714954c54c6a23aaab8001dae634e30615f4",
+      "bytes": 10142,
+      "paper": "B",
+      "role": "combined-arm replay rows for 175.1 +/- 10.5"
+    },
+    {
+      "path": "figures/crmr_per_seed.csv",
+      "sha256": "80586dd8332bf54e1d07c55410b791f16e17fee9210eec924354ce4e92185589",
+      "bytes": 15224,
+      "paper": "C",
+      "role": "original CRMR and DDMR per-seed rows"
+    },
+    {
+      "path": "results/crmr-hardening/baseline_per_seed.csv",
+      "sha256": "abdb180ff01b083db6bac8b7e507193c24a6e0c1ec0d8343fbff4b3a97b79bb4",
+      "bytes": 33137,
+      "paper": "C",
+      "role": "in-manifold scalar-EMA baseline rows"
+    },
+    {
+      "path": "results/crmr-goal3/baseline_per_seed.csv",
+      "sha256": "c45fc84c0178670da7bafb7408de83f5264ede5c95b3e2417b988a9f02bf26e7",
+      "bytes": 112577,
+      "paper": "C",
+      "role": "Goal-3 non-manifold control rows"
+    },
+    {
+      "path": "results/crmr-goal3/manifold_period_per_seed.csv",
+      "sha256": "13fac57ad60c1a8a36c9ccbc00f1f7c6e87bdd6425ed975adc15596231a7cd8e",
+      "bytes": 16036,
+      "paper": "C",
+      "role": "Goal-3 period-sweep rows"
+    },
+    {
+      "path": "results/crmr-goal3/scaling_fit.json",
+      "sha256": "626f93da061d50c29290fd5e0b8dd19e90822800886ea0375a59d3f08f0302bb",
+      "bytes": 808,
+      "paper": "C",
+      "role": "Goal-3 H0 scaling fit"
+    }
+  ]
+}
