@@ -2,17 +2,17 @@
 
 This is the first-comment draft for the three-paper release summary. The post makes the claims; this comment supplies the checks. It is intentionally separate from the post.
 
-**Artifact snapshot:** tag [`trilogy-preflight-0.3.0`](https://github.com/mixic/7g-backhaul-simulation/tree/trilogy-preflight-0.3.0), which resolves to the commit containing this packet. The three PDF links in the post, the prediction files, raw inputs, scripts, and derived tables are all at that revision.
+**Artifact snapshot:** tag [`trilogy-preflight-0.3.0-r2`](https://github.com/mixic/7g-backhaul-simulation/tree/trilogy-preflight-0.3.0-r2), which resolves to the commit containing this packet. The three PDF links in the post, the prediction files, raw inputs, scripts, and derived tables are all at that revision.
 
 ## Read the three PDFs
 
-- **Paper A —** [When Do Protocol Layers Commute? A Pre-Registered, Cross-Fidelity Study of Encapsulation Ordering](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-layering-testbed.pdf)
+- **Paper A —** [When Do Protocol Layers Commute? A Pre-Registered, Cross-Fidelity Study of Encapsulation Ordering](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/paper-layering-testbed.pdf)
 
-- **Paper B —** [Why Fair-Queueing Beats the Fick Principle](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-bio-control-limits.pdf)
+- **Paper B —** [Why Fair-Queueing Beats the Fick Principle](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/paper-bio-control-limits.pdf)
 
-- **Paper C —** [Complex-Rotation Manifold Routing](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-crmr.pdf)
+- **Paper C —** [Complex-Rotation Manifold Routing](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/paper-crmr.pdf)
 
-The [7G backhaul vision paper](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/7g-backhaul-vision-paper.md), [common-mode research note](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/common-mode-resilience.md) and [common-mode paper draft](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-common-mode.md) are separate companion drafts, not sections of these three PDFs, and are not covered by this packet. The vision paper's §10.1 controlled re-evaluation and 6.5-point FIFO calibration are not trilogy results; its §§16–18 are gated, fail-closed overlay experiments. The circulated common-mode excerpt is truncated mid-§3.3 and reports a descriptive 14-of-15 shared-control-plane coding from the separate 15-incident corpus; it is not a trilogy result.
+The [7G backhaul vision paper](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/7g-backhaul-vision-paper.md), [common-mode research note](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/common-mode-resilience.md) and [common-mode paper draft](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/paper-common-mode.md) are separate companion drafts, not sections of these three PDFs, and are not covered by this packet. The vision paper's §10.1 controlled re-evaluation and 6.5-point FIFO calibration are not trilogy results; its §§16–18 are gated, fail-closed overlay experiments. The circulated common-mode excerpt is truncated mid-§3.3 and reports a descriptive 14-of-15 shared-control-plane coding from the separate 15-incident corpus; it is not a trilogy result.
 
 ## Claim-to-artifact map
 
@@ -40,9 +40,43 @@ The [7G backhaul vision paper](https://github.com/mixic/7g-backhaul-simulation/b
 
 | Paper C: union–find preserves H0 partitions and cuts **partitioner-kernel** runtime energy **33×** (**3.30 → 0.10 J** sustained; **4.33 → 0.13 J** flapping) | `figures/crmr_v2_energy_per_cloud.csv`, `crmr_v2_partition_per_seed.csv`, `energy_33x_check.csv`; end-to-end modeled CPU including scalar update is 0.11–0.14 J, not 0.10 J |
 
+### Paper B `E_churn` band (setup excluded; state priced zero)
+
+| `E_churn` (J/edit) | Static (J) | OEF (J) | 4-D MKB (J) | EWMA (J) | Static cheapest? |
+|---:|---:|---:|---:|---:|---|
+| 0.000 | 918.2 | 907.9 | 909.3 | 908.5 | no |
+| 0.186 | 918.2 | 915.8 | 918.2 | 918.1 | no |
+| 0.240 | 918.2 | 918.0 | 920.8 | 920.9 | no |
+| 0.250 | 918.2 | 918.5 | 921.3 | 921.4 | yes |
+| 0.500 | 918.2 | 929.0 | 933.3 | 934.3 | yes |
+| 1.000 | 918.2 | 950.1 | 957.2 | 960.0 | yes |
+| 5.000 | 918.2 | 1,118.9 | 1,149.0 | 1,166.2 | yes |
+| 10.000 | 918.2 | 1,329.9 | 1,388.6 | 1,423.8 | yes |
+| 20.000 | 918.2 | 1,751.9 | 1,868.0 | 1,939.2 | yes |
+
+The all-arm crossover is 0.2433 J/edit; the 0.186 J/edit point is the threshold
+against the 4-D arm alone, not against all arms.
+
+### Paper B state/memory-price band (setup excluded; OEF at 5 J/edit)
+
+| Price per installed entry (J) | Static total (J) | OEF total (J) | Static cheaper? |
+|---:|---:|---:|---|
+| 0.000 | 918.2 | 1,118.9 | yes |
+| 0.250 | 971.7 | 1,118.9 | yes |
+| 0.500 | 1,025.3 | 1,118.9 | yes |
+| 0.750 | 1,078.8 | 1,118.9 | yes |
+| 0.937 | 1,118.8 | 1,118.9 | yes (tie) |
+| 1.000 | 1,132.3 | 1,118.9 | no |
+| 1.250 | 1,185.9 | 1,118.9 | no |
+| 5.000 | 1,989.0 | 1,118.9 | no |
+
+The static arm installs 214.2 entries on average. Charging the 1,071 J setup
+once to the same run gives 1,989.0 J total; at 5 J/edit the setup-inclusive
+all-arm crossover is 25.6 J/edit and setup amortises after 5.33 runs.
+
 ## SHA-256 manifest
 
-The machine-readable version is the [artifact manifest](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/PUBLIC-SUMMARY-0.3.0-artifacts.json). `frozen_protocols` contains only files whose own status is frozen; the post-hoc CRMR amendment is separate. Raw inputs are the per-seed/per-run observations, calibration files, summary inputs, and pre-flight bands used by the gate, not every file in the repository.
+The machine-readable version is the [artifact manifest](https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/PUBLIC-SUMMARY-0.3.0-artifacts.json). `frozen_protocols` contains only files whose own status is frozen; the post-hoc CRMR amendment is separate. Raw inputs are the per-seed/per-run observations, calibration files, summary inputs, and pre-flight bands used by the gate, not every file in the repository.
 
 ### PDFs
 
@@ -138,7 +172,7 @@ The machine-readable version is the [artifact manifest](https://github.com/mixic
 ```sh
 git clone https://github.com/mixic/7g-backhaul-simulation.git
 cd 7g-backhaul-simulation
-git checkout trilogy-preflight-0.3.0
+git checkout trilogy-preflight-0.3.0-r2
 python -m pip install -r requirements.txt
 python tools/release_gate.py
 python tools/make_paper_tables.py --check --stdout
@@ -148,4 +182,4 @@ python tools/make_paper_tables.py --check --stdout
 
 For the Paper A Linux claims, run as root on a Linux/WSL2 kernel: `python3 -m validation.real_stack.run --probe`, then `--dry-run --only P8a`, then `--only P8a` (the frozen protocol is 20 runs per case). The commands, kernel modules and scope are in `validation/real_stack/README.md` at the tag. The WSL2 run used one kernel series, veth links and nftables; the native replication used Linux 6.8.0-155-generic subject to the recorded compatibility addenda.
 
-If a digest or number disagrees, cite tag `trilogy-preflight-0.3.0` and open an issue with the failing check and file path.
+If a digest or number disagrees, cite tag `trilogy-preflight-0.3.0-r2` and open an issue with the failing check and file path.

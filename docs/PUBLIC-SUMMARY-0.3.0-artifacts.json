@@ -4,7 +4,7 @@
   "post": "docs/PUBLIC-SUMMARY-0.3.0.md",
   "artifact_snapshot": {
     "repository": "https://github.com/mixic/7g-backhaul-simulation",
-    "revision": "trilogy-preflight-0.3.0"
+    "revision": "trilogy-preflight-0.3.0-r2"
   },
   "pdfs": [
     {
@@ -13,7 +13,7 @@
       "bytes": 339859,
       "paper": "A",
       "title": "When Do Protocol Layers Commute? A Pre-Registered, Cross-Fidelity Study of Encapsulation Ordering",
-      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-layering-testbed.pdf"
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/paper-layering-testbed.pdf"
     },
     {
       "path": "docs/paper-bio-control-limits.pdf",
@@ -21,7 +21,7 @@
       "bytes": 333510,
       "paper": "B",
       "title": "Why Fair-Queueing Beats the Fick Principle",
-      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-bio-control-limits.pdf"
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/paper-bio-control-limits.pdf"
     },
     {
       "path": "docs/paper-crmr.pdf",
@@ -29,7 +29,7 @@
       "bytes": 742115,
       "paper": "C",
       "title": "Complex-Rotation Manifold Routing",
-      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0/docs/paper-crmr.pdf"
+      "url": "https://github.com/mixic/7g-backhaul-simulation/blob/trilogy-preflight-0.3.0-r2/docs/paper-crmr.pdf"
     }
   ],
   "frozen_protocols": [
